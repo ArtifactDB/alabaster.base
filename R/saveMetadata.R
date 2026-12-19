@@ -27,15 +27,14 @@
 #' \code{\link{readMetadata}}, which restores metadata to the object.
 #' 
 #' @export
-#' @aliases .processMetadata .processMcols processMetadata processMcols
-#' @importFrom S4Vectors metadata
+#' @importFrom S4Vectors metadata mcols
 saveMetadata <- function(x, metadata.path, mcols.path, ...) {
     if (!is.null(metadata.path)) {
         mm <- metadata(x)
         if (!is.null(mm) && length(mm)) {
             tryCatch({
                 altSaveObject(mm, metadata.path, ...)
-            }, error=function(e) stop("failed to stage 'metadata(<", class(x)[1], ">)'\n  - ", e$message))
+            }, error=function(e) stop("failed to save 'metadata(<", class(x)[1], ">)'\n  - ", e$message))
         }
     }
 
@@ -45,53 +44,7 @@ saveMetadata <- function(x, metadata.path, mcols.path, ...) {
             rownames(mc) <- NULL # stripping out unnecessary row names.
             output <- tryCatch({
                 altSaveObject(mc, mcols.path, ...)
-            }, error=function(e) stop("failed to stage 'mcols(<", class(x)[1], ">)'\n  - ", e$message))
+            }, error=function(e) stop("failed to save 'mcols(<", class(x)[1], ">)'\n  - ", e$message))
         }
     }
 }
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @export
-#' @importFrom S4Vectors metadata
-processMetadata <- function(x, dir, path, meta.name) {
-    .Deprecated(new = "saveMetadata")
-    if (!is.null(meta.name) && length(metadata(x))) {
-        tryCatch({
-            meta <- altStageObject(metadata(x), dir, paste0(path, "/", meta.name), child=TRUE) 
-            list(resource=writeMetadata(meta, dir=dir))
-        }, error=function(e) stop("failed to stage 'metadata(<", class(x)[1], ">)'\n  - ", e$message))
-    } else { 
-        NULL
-    }
-}
-
-#' @export
-#' @importFrom S4Vectors mcols
-processMcols <- function(x, dir, path, mcols.name) {
-    .Deprecated(new = "saveMetadata")
-    output <- NULL
-
-    if (!is.null(mcols.name)) {
-        mc <- mcols(x, use.names=FALSE)
-        if (!is.null(mc) && ncol(mc)) {
-            rownames(mc) <- NULL # stripping out unnecessary row names.
-            output <- tryCatch({
-                meta <- altStageObject(mc, dir, paste0(path, "/", mcols.name), child=TRUE) 
-                list(resource=writeMetadata(meta, dir=dir))
-            }, error=function(e) stop("failed to stage 'mcols(<", class(x)[1], ">)'\n  - ", e$message))
-        }
-    }
-
-    return(output)
-}
-
-# Soft-deprecated back-compatibility fixes
-
-#' @export
-.processMetadata <- function(...) processMetadata(...)
-
-#' @export
-.processMcols <- function(...) processMcols(...)

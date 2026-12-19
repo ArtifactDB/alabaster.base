@@ -56,7 +56,6 @@
 #' readObject(tmp)
 #' 
 #' @export
-#' @aliases loadObject schemaLocations customloadObjectHelper .loadObjectInternal 
 readObject <- function(path, metadata=NULL, ...) {
     if (is.null(metadata)) {
         metadata <- readObjectFile(path)
@@ -135,74 +134,3 @@ registerReadObjectFunction <- function(type, fun, existing=c("old", "new", "erro
     read.registry$registry[[type]] <- fun
     invisible(NULL)
 }
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @export
-loadObject <- function(info, project, ...) {
-    .Deprecated(old = "loadObject", new = "readObject")
-    customloadObjectHelper(info, 
-        project, 
-        ...,
-        .locations=.default_schema_locations(),
-        .memory=restore.memory
-    )
-}
-
-restore.memory <- new.env()
-restore.memory$cache <- list()
-
-#' @export
-#' @importFrom jsonlite fromJSON
-customloadObjectHelper <- function(info, project, ..., .locations, .memory, .fallback=NULL) {
-    schema <- info[["$schema"]]
-
-    if (is.null(FUN <- .memory$cache[[schema]])) {
-        schema.path <- .hunt_for_schemas(schema, .locations, .fallback=.fallback)
-
-        schema.data <- fromJSON(schema.path, simplifyVector=TRUE, simplifyMatrix=FALSE, simplifyDataFrame=FALSE)
-        restore <- schema.data[["_attributes"]][["restore"]][["R"]]
-        if (is.null(restore)) {
-            stop("could not find an R context to restore '", schema, "'")
-        }
-
-        FUN <- eval(parse(text=restore))
-        .memory$cache[[schema]] <- FUN
-    }
-
-    FUN(info, project, ...)
-}
-
-#' @export
-schemaLocations <- function() {
-    .Defunct()
-}
-
-#' @import alabaster.schemas
-.default_schema_locations <- function() c(getOption("alabaster.schema.locations"), "alabaster.schemas")
-
-.hunt_for_schemas <- function(schema, .locations, .fallback=NULL) {
-    schema.path <- "" 
-    for (pkg in .locations) {
-        schema.path <- system.file("schemas", schema, package=pkg)
-        if (schema.path != "") {
-            break
-        }
-    }
-
-    if (schema.path == "") {
-        if (is.null(.fallback)) {
-            stop("couldn't find the '", schema, "' schema")
-        }
-        schema.path <- .fallback(schema)
-    }
-
-    schema.path
-}
-
-# Soft-deprecated backwards compatibility fixes.
-
-#' @export
-.loadObjectInternal <- function(...) customloadObjectHelper(...)

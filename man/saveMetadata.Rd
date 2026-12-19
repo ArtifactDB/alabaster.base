@@ -2,10 +2,6 @@
 % Please edit documentation in R/saveMetadata.R
 \name{saveMetadata}
 \alias{saveMetadata}
-\alias{.processMetadata}
-\alias{.processMcols}
-\alias{processMetadata}
-\alias{processMcols}
 \title{Save R-level metadata to disk}
 \usage{
 saveMetadata(x, metadata.path, mcols.path, ...)

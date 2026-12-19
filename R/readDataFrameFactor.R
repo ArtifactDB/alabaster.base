@@ -24,7 +24,6 @@
 #' readObject(tmp)
 #'
 #' @export
-#' @aliases loadDataFrameFactor
 #' @importFrom S4Vectors DataFrameFactor
 readDataFrameFactor <- function(path, metadata, ...) {
     fpath <- file.path(path, "contents.h5")
@@ -49,31 +48,4 @@ readDataFrameFactor <- function(path, metadata, ...) {
         mcols.path=file.path(path, "element_annotations"),
         ...
     )
-}
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @export
-loadDataFrameFactor <- function(info, project, ...) {
-    .Deprecated(old = "loadDataFrameFactor", new = "readDataFrameFactor")
-    lev.info <- acquireMetadata(project, info$data_frame_factor$levels$resource$path)
-    levels <- altLoadObject(lev.info, project=project)
-
-    path <- acquireFile(project, info$path)
-    has.names <- isTRUE(info$factor$names)
-    idx <- .quickReadCsv(path, 
-         c(index="integer"), 
-         row.names=has.names, 
-         compression=info$factor$compression,
-         expected.nrows=info$factor$length
-    )
-
-    indexes <- idx$index
-    if (has.names) {
-        names(indexes) <- rownames(idx)
-    }
-
-    DataFrameFactor(index=indexes, levels=levels)
 }

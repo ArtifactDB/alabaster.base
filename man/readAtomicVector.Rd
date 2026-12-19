@@ -2,7 +2,6 @@
 % Please edit documentation in R/readAtomicVector.R
 \name{readAtomicVector}
 \alias{readAtomicVector}
-\alias{loadAtomicVector}
 \title{Read an atomic vector from disk}
 \usage{
 readAtomicVector(path, metadata, ...)

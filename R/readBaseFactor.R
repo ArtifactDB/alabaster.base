@@ -21,7 +21,6 @@
 #' readObject(tmp)
 #' 
 #' @export
-#' @aliases loadBaseFactor
 readBaseFactor <- function(path, metadata, ...) {
     fpath <- file.path(path, "contents.h5")
     fhandle <- H5Fopen(fpath, flags="H5F_ACC_RDONLY")
@@ -49,29 +48,4 @@ readBaseFactor <- function(path, metadata, ...) {
     missing.placeholder <- h5_read_attribute(chandle, missingPlaceholderName, check=TRUE, default=NULL)
     codes <- h5_cast(codes, expected.type="integer", missing.placeholder=missing.placeholder)
     codes + 1L
-}
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @export
-loadBaseFactor <- function(info, project, ...) {
-    .Deprecated(old = "loadBaseFactor", new = "readBaseFactor")
-
-    fpath <- acquireFile(project, info$path)
-    meta <- info$factor
-
-    df <- read.csv3(fpath, compression=meta$compression, nrows=meta$length)
-    codes <- df[,ncol(df)] + 1L
-
-    smeta <- info$string_factor
-    level_meta <- acquireMetadata(project, smeta$levels$resource$path)
-    levels <- altLoadObject(level_meta, project=project)
-
-    output <- factor(levels[codes], levels=levels, ordered=isTRUE(smeta$ordered))
-    if (isTRUE(meta$names)) {
-        names(output) <- df[,1]
-    }
-    output 
 }

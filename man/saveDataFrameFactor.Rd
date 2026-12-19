@@ -2,7 +2,6 @@
 % Please edit documentation in R/saveDataFrameFactor.R
 \name{saveObject,DataFrameFactor-method}
 \alias{saveObject,DataFrameFactor-method}
-\alias{stageObject,DataFrameFactor-method}
 \title{Stage a DataFrameFactor object}
 \usage{
 \S4method{saveObject}{DataFrameFactor}(x, path, ...)

@@ -49,11 +49,7 @@
 #' 
 #' @export
 #' @name saveBaseList
-#' @aliases 
-#' saveObject,list-method
-#' stageObject,list-method
-#' stageObject,List-method
-#' .saveBaseListFormat
+#' @aliases saveObject,list-method
 #' @importFrom jsonlite toJSON
 setMethod("saveObject", "list", function(x, path, list.format=saveBaseListFormat(), list.character.vls=NULL, ...) {
     dir.create(path, showWarnings=FALSE)
@@ -76,7 +72,6 @@ setMethod("saveObject", "list", function(x, path, list.format=saveBaseListFormat
             handle=handle,
             name=dname,
             env=env,
-            simplified=TRUE,
             .version=3,
             extra=args,
             list.character.vls=list.character.vls,
@@ -114,7 +109,7 @@ setMethod("saveObject", "list", function(x, path, list.format=saveBaseListFormat
         h5_write_attribute(ghandle, "uzuki_version", "1.4", scalar=TRUE)
 
     } else {
-        formatted <- .transform_list_json(x, dir=NULL, path=path, env=env, simplified=TRUE, .version=2, extra=args)
+        formatted <- .transform_list_json(x, dir=NULL, path=path, env=env, .version=2, extra=args)
         formatted$version <- "1.2"
 
         str <- toJSON(formatted, auto_unbox=TRUE, ident=4, null="null", na="null", digits=NA)
@@ -152,12 +147,12 @@ saveBaseListFormat <- (function() {
    }
 })()
 
-##################################
-########### INTERNALS ############
-##################################
+###################################
+######### HDF5 INTERNALS ##########
+###################################
 
 #' @importFrom S4Vectors DataFrame
-.transform_list_hdf5 <- function(x, dir, path, handle, name, env, simplified, .version, extra, list.character.vls, path.so.far) {
+.transform_list_hdf5 <- function(x, dir, path, handle, name, env, .version, extra, list.character.vls, path.so.far) {
     ghandle <- H5Gcreate(handle, name)
     on.exit(H5Gclose(ghandle), add=TRUE, after=FALSE)
 
@@ -188,7 +183,6 @@ saveBaseListFormat <- (function() {
                     handle=gdhandle,
                     name=newname,
                     env=env,
-                    simplified=simplified,
                     .version=.version,
                     extra=extra,
                     list.character.vls=list.character.vls,
@@ -196,7 +190,7 @@ saveBaseListFormat <- (function() {
                 )
             }, error=function(e) {
                 s <- if (is.null(nn)) i else paste0("'", nn[i], "'")
-                stop("failed to stage list element ", s, "\n  - ", e$message)
+                stop("failed to save list element ", s, "\n  - ", e$message)
             })
         }
 
@@ -329,18 +323,12 @@ saveBaseListFormat <- (function() {
         x <- DataFrame(x, check.names=FALSE)
     }
     tryCatch({
-        if (simplified) {
-            other.dir <- file.path(path, "other_contents")
-            dir.create(other.dir, showWarnings=FALSE)
-            do.call(altSaveObject, c(list(x, file.path(other.dir, n)), extra))
-            env$collected[[n + 1L]] <- TRUE
-        } else {
-            np <- n + 1L
-            meta <- altStageObject(x, dir, paste0(path, paste0("/child-", np)), child=TRUE)
-            env$collected[[np]] <- list(resource=writeMetadata(meta, dir=dir))
-        }
+        other.dir <- file.path(path, "other_contents")
+        dir.create(other.dir, showWarnings=FALSE)
+        do.call(altSaveObject, c(list(x, file.path(other.dir, n)), extra))
+        env$collected[[n + 1L]] <- TRUE
     }, error=function(e) {
-        stop("failed to stage '", class(x)[1], "' entry inside a list\n  - ", e$message)
+        stop("failed to save '", class(x)[1], "' entry inside a list\n  - ", e$message)
     }) 
 }
 
@@ -374,7 +362,11 @@ saveBaseListFormat <- (function() {
     }
 }
 
-.transform_list_json <- function(x, dir, path, env, simplified, .version, extra) {
+###################################
+######### JSON INTERNALS ##########
+###################################
+
+.transform_list_json <- function(x, dir, path, env, .version, extra) {
     if (is.null(x)) {
         return(list(type="nothing"))
     }
@@ -392,10 +384,10 @@ saveBaseListFormat <- (function() {
         values <- vector("list", length(x))
         for (i in seq_along(x)) {
             values[[i]] <- tryCatch({
-                .transform_list_json(x[[i]], dir=dir, path=path, env=env, simplified=simplified, .version=.version, extra=extra)
+                .transform_list_json(x[[i]], dir=dir, path=path, env=env, .version=.version, extra=extra)
             }, error=function(e) {
                 s <- if (is.null(nn)) i else paste0("'", nn[i], "'")
-                stop("failed to stage list element ", s, "\n  - ", e$message)
+                stop("failed to save list element ", s, "\n  - ", e$message)
             })
         }
 
@@ -479,18 +471,12 @@ saveBaseListFormat <- (function() {
         x <- DataFrame(x, check.names=FALSE)
     }
     tryCatch({
-        if (simplified) {
-            other.dir <- file.path(path, "other_contents")
-            dir.create(other.dir, showWarnings=FALSE)
-            do.call(altSaveObject, c(list(x, file.path(other.dir, n)), extra))
-            env$collected[[n + 1L]] <- TRUE
-        } else {
-            np <- n + 1L
-            meta <- altStageObject(x, dir, paste0(path, paste0("/child-", np)), child=TRUE)
-            env$collected[[np]] <- list(resource=writeMetadata(meta, dir=dir))
-        }
+        other.dir <- file.path(path, "other_contents")
+        dir.create(other.dir, showWarnings=FALSE)
+        do.call(altSaveObject, c(list(x, file.path(other.dir, n)), extra))
+        env$collected[[n + 1L]] <- TRUE
     }, error=function(e) {
-        stop("failed to stage '", class(x)[1], "' entry inside a list\n  - ", e$message)
+        stop("failed to save '", class(x)[1], "' entry inside a list\n  - ", e$message)
     }) 
 
     return(formatted)
@@ -502,98 +488,3 @@ saveBaseListFormat <- (function() {
     }
     formatted
 }
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @export
-setMethod("stageObject", "list", function(x, dir, path, child=FALSE, fname="list", .version=NULL) {
-    dir.create(file.path(dir, path), showWarnings=FALSE)
-
-    env <- new.env()
-    env$collected <- list()
-    meta <- list()
-
-    format <- .saveBaseListFormat()
-    if (!is.null(format) && format == "hdf5") {
-        target <- paste0(path, "/", fname, ".h5")
-        fpath <- file.path(dir, target)
-
-        dname <- "contents"
-        meta[["$schema"]] <- "hdf5_simple_list/v1.json"
-        meta$hdf5_simple_list <- list(group=dname)
-
-        if (is.null(.version)) {
-            .version <- 3
-        }
-
-        local({
-            handle <- H5Fcreate(fpath, "H5F_ACC_TRUNC")
-            on.exit(H5Fclose(handle), add=TRUE, after=FALSE)
-            .transform_list_hdf5(
-                x,
-                dir=dir,
-                path=path,
-                handle=handle,
-                name=dname,
-                env=env,
-                simplified=FALSE,
-                .version=.version,
-                extra=NULL,
-                list.character.vls=FALSE,
-                path.so.far=""
-            )
-
-            if (.version > 1) {
-                ghandle <- H5Gopen(handle, dname)
-                on.exit(H5Gclose(ghandle), add=TRUE, after=FALSE)
-                h5_write_attribute(ghandle, "uzuki_version", paste0("1.", .version), scalar=TRUE)
-            }
-        })
-
-        check_list_hdf5(fpath, dname, length(env$collected)) # Check that we did it correctly.
-
-    } else {
-        target <- paste0(path, "/", fname, ".json.gz")
-
-        if (is.null(.version)) {
-            .version <- 2
-        }
-
-        formatted <- .transform_list_json(x, dir=dir, path=path, env=env, simplified=FALSE, .version=.version)
-
-        if (.version > 1) {
-            formatted$version <- paste0("1.", .version)
-        }
-
-        meta[["$schema"]] <- "json_simple_list/v1.json"
-        meta$json_simple_list <- list(compression="gzip")
-
-        str <- toJSON(formatted, auto_unbox=TRUE, ident=4, null="null", na="null")
-        fpath <- file.path(dir, target)
-        con <- gzfile(fpath, open="wb")
-        write(file=con, str)
-        close(con)
-
-        check_list_json(fpath, length(env$collected), parallel=TRUE) # Check that we did it correctly.
-    }
-
-    extras <- list(
-        path=target,
-        is_child=child,
-        simple_list=list(
-            children=env$collected
-        )
-    )
-
-    c(extras, meta)
-})
-
-#' @export
-setMethod("stageObject", "List", function(x, dir, path, child=FALSE, fname="list") {
-    stageObject(as.list(x), dir, path, child=child, fname=fname)
-})
-
-#' @export
-.saveBaseListFormat <- function(...) saveBaseListFormat(...)

@@ -2,10 +2,6 @@
 % Please edit documentation in R/altSaveObject.R
 \name{altSaveObject}
 \alias{altSaveObject}
-\alias{.stageObject}
-\alias{.altStageObject}
-\alias{altStageObject}
-\alias{altStageObjectFunction}
 \alias{altSaveObjectFunction}
 \title{Alter the saving generic}
 \usage{

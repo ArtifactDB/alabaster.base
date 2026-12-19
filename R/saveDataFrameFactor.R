@@ -21,7 +21,6 @@
 #'
 #' @export
 #' @rdname saveDataFrameFactor
-#' @aliases stageObject,DataFrameFactor-method
 setMethod("saveObject", "DataFrameFactor", function(x, path, ...) {
     dir.create(path)
     ofile <- file.path(path, "contents.h5")
@@ -47,44 +46,3 @@ setMethod("saveObject", "DataFrameFactor", function(x, path, ...) {
 .anyDuplicated_fallback <- function(path, ...) {
     anyDuplicated(readObject(path, ...))
 }
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @export
-#' @importFrom utils write.csv
-setMethod("stageObject", "DataFrameFactor", function(x, dir, path, child=FALSE, index.name="index", level.name="levels", mcols.name="mcols") {
-    dir.create(file.path(dir, path))
-    stuff <- levels(x)
-
-    lev.info <- tryCatch({
-        info <- altStageObject(stuff, dir, paste0(path, "/", level.name), child=TRUE)
-        writeMetadata(info, dir)
-    }, error=function(e) stop("failed to stage underlying DataFrame in a DataFrameFactor\n  - ", e$message))
-
-    path2 <- paste0(path, "/", index.name)
-    ofile <- file.path(dir, path2)
-    rd <- data.frame(index=as.integer(x))
-    if (!is.null(names(x))){ 
-        rd <- cbind(row_names=names(x), rd)
-    }
-    .quickWriteCsv(rd, path=ofile, compression="gzip", row.names=FALSE)
-
-    element_data <- .processMcols(x, dir, path, mcols.name) 
-
-    list(
-        `$schema`="data_frame_factor/v1.json",
-        path=path2,
-        is_child=child,
-        factor=list(
-            length=length(x),
-            names=!is.null(names(x)),
-            element_data=element_data,
-            compression="gzip"
-        ),
-        data_frame_factor=list(
-            levels=list(resource=lev.info)
-        )
-    )
-})

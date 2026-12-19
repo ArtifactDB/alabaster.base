@@ -2,7 +2,6 @@
 % Please edit documentation in R/readDataFrame.R
 \name{readDataFrame}
 \alias{readDataFrame}
-\alias{loadDataFrame}
 \title{Read a DataFrame from disk}
 \usage{
 readDataFrame(path, metadata, ...)

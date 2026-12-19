@@ -62,7 +62,6 @@
 #' altReadObjectFunction(old)
 #'
 #' @export
-#' @aliases .altLoadObject .loadObject altLoadObject altLoadObjectFunction
 altReadObject <- function(path, ...) {
     FUN <- altReadObjectFunction()
 
@@ -92,40 +91,3 @@ altReadObjectFunction <- (function() {
         }
     }
 })()
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @export
-altLoadObject <- function(...) {
-    FUN <- altLoadObjectFunction()
-    if (is.null(FUN)) {
-        FUN <- loadObject
-    }
-    FUN(...)
-}
-
-#' @export
-altLoadObjectFunction <- (function() {
-    cur.env <- new.env()
-    cur.env$loader <- NULL
-    function(load) {
-        prev <- cur.env$loader
-        if (missing(load)) {
-            prev
-        } else {
-            cur.env$loader <- load
-            invisible(prev)
-        }
-    }
-})()
-
-
-# Soft-deprecated back-compatibility fixes. 
-
-#' @export
-.loadObject <- function(...) altLoadObject(...)
-
-#' @export
-.altLoadObject <- function(...) altLoadObjectFunction(...)

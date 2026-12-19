@@ -2,18 +2,12 @@
 % Please edit documentation in R/validateDirectory.R
 \name{validateDirectory}
 \alias{validateDirectory}
-\alias{checkValidDirectory}
 \title{Validate a directory of objects}
 \usage{
-validateDirectory(dir, legacy = NULL, ...)
+validateDirectory(dir)
 }
 \arguments{
 \item{dir}{String containing the path to a directory with subdirectories populated by \code{\link{saveObject}}.}
-
-\item{legacy}{Logical scalar indicating whether to validate a directory with legacy objects (created by the old \code{stageObject}).
-If \code{NULL}, this is auto-detected from the contents of \code{dir}.}
-
-\item{...}{Further arguments to use when \code{legacy=TRUE}, for back-compatibility only.}
 }
 \value{
 Character vector of the paths inside \code{dir} that were validated, invisibly.

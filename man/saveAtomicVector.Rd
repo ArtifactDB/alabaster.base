@@ -2,14 +2,6 @@
 % Please edit documentation in R/saveAtomicVector.R
 \name{saveAtomicVector}
 \alias{saveAtomicVector}
-\alias{stageObject,integer-method}
-\alias{stageObject,numeric-method}
-\alias{stageObject,logical-method}
-\alias{stageObject,character-method}
-\alias{stageObject,double-method}
-\alias{stageObject,POSIXct-method}
-\alias{stageObject,POSIXlt-method}
-\alias{stageObject,Date-method}
 \alias{saveObject,integer-method}
 \alias{saveObject,character-method}
 \alias{saveObject,logical-method}

@@ -21,7 +21,6 @@
 #' readObject(tmp)
 #' 
 #' @export
-#' @aliases loadAtomicVector
 readAtomicVector <- function(path, metadata, ...) {
     fpath <- file.path(path, "contents.h5")
     fhandle <- H5Fopen(fpath, flags="H5F_ACC_RDONLY")
@@ -73,41 +72,4 @@ readAtomicVector <- function(path, metadata, ...) {
     }
 
     contents
-}
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @export
-loadAtomicVector <- function(info, project, ...) {
-    .Deprecated(old = "loadAtomicVector", new = "readAtomicVector")
-
-    fpath <- acquireFile(project, info$path)
-    meta <- info$atomic_vector
-
-    df <- read.csv3(fpath, compression=meta$compression, nrows=meta$length)
-    output <- df[,ncol(df)]
-    type <- meta$type
-
-    if (type == "string") {
-        format <- meta$format
-        if (!is.null(format)) {
-            if (format == "date") {
-                output <- as.Date(output)
-            } else if (format == "date-time") {
-                output <- .cast_datetime(output)
-            } else {
-                output <- as.character(output)
-            }
-        }
-    } else {
-        stopifnot(.is_atomic(type))
-        output <- .cast_atomic(output, type)
-    }
-
-    if (isTRUE(meta$names)) {
-        names(output) <- df[,1]
-    }
-    output 
 }

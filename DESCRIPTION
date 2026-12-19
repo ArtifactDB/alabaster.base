@@ -10,13 +10,11 @@ Description:
     Each artifact is associated with metadata for further interpretation;
     downstream applications can enrich this metadata with context-specific properties.
 Imports:
-    alabaster.schemas,
     methods,
     utils,
     S4Vectors,
     rhdf5 (>= 2.47.6),
     jsonlite,
-    jsonvalidate,
     Rcpp
 Suggests:
     BiocStyle,
@@ -38,4 +36,4 @@ biocViews:
     DataImport
 URL: https://github.com/ArtifactDB/alabaster.base
 BugReports: https://github.com/ArtifactDB/alabaster.base/issues
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2

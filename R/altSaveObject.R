@@ -63,7 +63,6 @@
 #' altSaveObjectFunction(old)
 #'
 #' @export
-#' @aliases .stageObject .altStageObject altStageObject altStageObjectFunction
 altSaveObject <- function(x, path, ...) {
     FUN <- altSaveObjectFunction()
     if (is.null(FUN)) {
@@ -87,40 +86,3 @@ altSaveObjectFunction <- (function() {
         }
     }
 })()
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @export
-altStageObject <- function(...) {
-    FUN <- altStageObjectFunction()
-    if (is.null(FUN)) {
-        FUN <- stageObject
-    }
-    FUN(...)
-}
-
-#' @export
-altStageObjectFunction <- (function() {
-    cur.env <- new.env()
-    cur.env$generic <- NULL
-    function(generic) {
-        prev <- cur.env$generic
-        if (missing(generic)) {
-            prev
-        } else {
-            cur.env$generic <- generic
-            invisible(prev)
-        }
-    }
-})()
-
-# Soft-deprecated back-compatibility fixes.
-
-#' @export
-.stageObject <- function(...) altStageObject(...)
-
-#' @export
-.altStageObject <- function(...) altStageObjectFunction(...)
-

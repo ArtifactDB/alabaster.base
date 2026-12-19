@@ -2,10 +2,6 @@
 % Please edit documentation in R/altReadObject.R
 \name{altReadObject}
 \alias{altReadObject}
-\alias{.altLoadObject}
-\alias{.loadObject}
-\alias{altLoadObject}
-\alias{altLoadObjectFunction}
 \alias{altReadObjectFunction}
 \title{Alter the reading function}
 \usage{

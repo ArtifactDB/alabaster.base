@@ -3,9 +3,6 @@
 \name{saveBaseList}
 \alias{saveBaseList}
 \alias{saveObject,list-method}
-\alias{stageObject,list-method}
-\alias{stageObject,List-method}
-\alias{.saveBaseListFormat}
 \alias{saveObject,List-method}
 \alias{saveBaseListFormat}
 \title{Save a base list to disk}

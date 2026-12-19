@@ -2,7 +2,6 @@
 % Please edit documentation in R/saveDataFrame.R
 \name{saveObject,DataFrame-method}
 \alias{saveObject,DataFrame-method}
-\alias{stageObject,DataFrame-method}
 \alias{saveObject,data.frame-method}
 \title{Save a DataFrame to disk}
 \usage{

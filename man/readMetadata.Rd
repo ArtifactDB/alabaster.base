@@ -2,8 +2,6 @@
 % Please edit documentation in R/readMetadata.R
 \name{readMetadata}
 \alias{readMetadata}
-\alias{restoreMetadata}
-\alias{.restoreMetadata}
 \title{Read R-level metadata}
 \usage{
 readMetadata(x, metadata.path, mcols.path, ...)

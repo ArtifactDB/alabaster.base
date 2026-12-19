@@ -2,10 +2,6 @@
 % Please edit documentation in R/readObject.R
 \name{readObject}
 \alias{readObject}
-\alias{loadObject}
-\alias{schemaLocations}
-\alias{customloadObjectHelper}
-\alias{.loadObjectInternal}
 \alias{readObjectFunctionRegistry}
 \alias{registerReadObjectFunction}
 \title{Read an object from disk}

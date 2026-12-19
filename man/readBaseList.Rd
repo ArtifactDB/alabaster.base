@@ -2,13 +2,12 @@
 % Please edit documentation in R/readBaseList.R
 \name{readBaseList}
 \alias{readBaseList}
-\alias{loadBaseList}
 \title{Read a base list from disk}
 \usage{
 readBaseList(path, metadata, simple_list.parallel = TRUE, ...)
 }
 \arguments{
-\item{path}{String containing a path to a directory, itself created with the list method for \code{\link{stageObject}}.}
+\item{path}{String containing a path to a directory, itself created with the list method for \code{\link{saveObject}}.}
 
 \item{metadata}{Named list containing metadata for the object, see \code{\link{readObjectFile}} for details.}
 
@@ -40,7 +39,7 @@ readObject(tmp)
 
 }
 \seealso{
-\code{"\link{stageObject,list-method}"}, for the staging method.
+\code{"\link{saveObject,list-method}"}, for the staging method.
 }
 \author{
 Aaron Lun

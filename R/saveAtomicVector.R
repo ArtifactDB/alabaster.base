@@ -25,15 +25,6 @@
 #' list.files(tmp, recursive=TRUE)
 #' 
 #' @name saveAtomicVector
-#' @aliases
-#' stageObject,integer-method
-#' stageObject,numeric-method
-#' stageObject,logical-method
-#' stageObject,character-method
-#' stageObject,double-method
-#' stageObject,POSIXct-method
-#' stageObject,POSIXlt-method
-#' stageObject,Date-method
 NULL
 
 .save_atomic_vector <- function(x, path, character.vls=FALSE, ...) {
@@ -148,75 +139,3 @@ setOldClass(c("package_version", "numeric_version"))
 #' @export
 #' @rdname saveAtomicVector
 setMethod("saveObject", "numeric_version", function(x, path, ...) .save_atomic_vector(as.character(x), path, ...))
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @importFrom S4Vectors DataFrame
-.stage_atomic_vector <- function(x, dir, path, child=FALSE, ...) {
-    dir.create(file.path(dir, path), showWarnings=FALSE)
-
-    if (.is_datetime(x)) {
-        type <- "string"
-        format <- "date-time"
-        contents <- .sanitize_datetime(x)
-
-    } else if (is(x, "Date")) {
-        type <- "string"
-        format <- "date"
-        contents <- .sanitize_date(x)
-
-    } else {
-        stopifnot(is.atomic(x))
-        remapped <- .remap_atomic_type(x)
-        type <- remapped$type
-        contents <- remapped$values
-        format <- NULL
-    }
-
-    new_path <- paste0(path, "/simple.txt.gz")
-    mock <- DataFrame(values=contents)
-    if (!is.null(names(x))) {
-        mock <- cbind(names=names(x), mock)
-    }
-    quickWriteCsv(mock, file.path(dir, new_path), row.names=FALSE, compression="gzip")
-
-    list(
-        `$schema` = "atomic_vector/v1.json",
-        path = new_path,
-        is_child = child,
-        atomic_vector = list(
-            type = type,
-            length = length(contents),
-            names = !is.null(names(x)),
-            format = format,
-            compression="gzip"
-        )
-    )
-}
-
-
-#' @export
-setMethod("stageObject", "integer", .stage_atomic_vector)
-
-#' @export
-setMethod("stageObject", "character", .stage_atomic_vector)
-
-#' @export
-setMethod("stageObject", "logical", .stage_atomic_vector)
-
-#' @export
-setMethod("stageObject", "double", .stage_atomic_vector)
-
-#' @export
-setMethod("stageObject", "numeric", .stage_atomic_vector)
-
-#' @export
-setMethod("stageObject", "Date", .stage_atomic_vector)
-
-#' @export
-setMethod("stageObject", "POSIXlt", .stage_atomic_vector)
-
-#' @export
-setMethod("stageObject", "POSIXct", .stage_atomic_vector)

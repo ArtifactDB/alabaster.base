@@ -36,7 +36,7 @@ package.exists <- function(pkg) {
 }
 
 warn.package.exists <- function(pkg, cls) {
-    warning("consider installing ", pkg, " for a more appropriate stageObject method for '", cls, "' objects")
+    warning("consider installing ", pkg, " for a more appropriate saveObject method for '", cls, "' objects")
 }
 
 .search_methods <- function(x) {
@@ -84,17 +84,3 @@ searchForMethods <- function(x, lookup, implements) {
 
     ok 
 }
-
-#' @export
-setMethod("stageObject", "ANY", function(x, dir, path, child=FALSE, ...) {
-    # The logic is that .searchMethods should have run in the generic before
-    # hitting this method. If that's the case, we must have failed to find a 
-    # suitable method, so we just throw an error here. We still need to define
-    # an ANY method, though, because otherwise the generic won't even run. 
-    stop("no known method for 'stageObject' function with signature '", class(x)[1], "'")
-})
-
-# Soft-deprecated back-compatibility fix.
-
-#' @export
-.searchForMethods <- function(...) searchForMethods(...)

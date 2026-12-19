@@ -2,7 +2,6 @@
 % Please edit documentation in R/readBaseFactor.R
 \name{readBaseFactor}
 \alias{readBaseFactor}
-\alias{loadBaseFactor}
 \title{Read a factor from disk}
 \usage{
 readBaseFactor(path, metadata, ...)

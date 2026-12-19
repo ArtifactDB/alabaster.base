@@ -21,10 +21,8 @@
 #' list.files(tmp, recursive=TRUE)
 #' 
 #' @export
+#' @aliases saveObject,factor-method
 #' @name saveBaseFactor
-#' @aliases 
-#' saveObject,factor-method
-#' stageObject,factor-method
 setMethod("saveObject", "factor", function(x, path, ...) {
     dir.create(path, showWarnings=FALSE)
     ofile <- file.path(path, "contents.h5")
@@ -65,41 +63,3 @@ setMethod("saveObject", "factor", function(x, path, ...) {
         h5_write_vector(ghandle, "names", names(x))
     }
 }
-
-#######################################
-########### OLD STUFF HERE ############
-#######################################
-
-#' @export
-#' @importFrom S4Vectors DataFrame
-setMethod("stageObject", "factor", function(x, dir, path, child = FALSE, ...) {
-    dir.create(file.path(dir, path), showWarnings=FALSE)
-
-    contents <- as.integer(x) - 1L
-    mock <- DataFrame(values=contents)
-    if (!is.null(names(x))) {
-        mock <- cbind(names=names(x), mock)
-    }
-
-    new_path <- paste0(path, "/indices.txt.gz")
-    ofile <- file.path(dir, new_path)
-    quickWriteCsv(mock, ofile, row.names=FALSE, compression="gzip", validate=FALSE)
-
-    level_meta <- stageObject(levels(x), dir, paste0(path, "/levels"), child=TRUE)
-    level_stub <- writeMetadata(level_meta, dir)
-
-    list(
-        `$schema` = "string_factor/v1.json",
-        path = new_path,
-        is_child = child,
-        factor = list(
-            length = length(x),
-            names = !is.null(names(x)),
-            compression = "gzip"
-        ),
-        string_factor = list(
-            levels = list(resource = level_stub),
-            ordered = is.ordered(x)
-        )
-    )
-})

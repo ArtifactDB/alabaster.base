@@ -2,8 +2,6 @@
 % Please edit documentation in R/listObjects.R
 \name{listObjects}
 \alias{listObjects}
-\alias{listLocalObjects}
-\alias{listDirectory}
 \title{List objects in a directory}
 \usage{
 listObjects(dir, include.children = FALSE)
