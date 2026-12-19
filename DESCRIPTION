@@ -13,7 +13,6 @@ Imports:
     methods,
     utils,
     S4Vectors,
-    rhdf5 (>= 2.47.6),
     jsonlite,
     Rcpp
 Suggests:
