@@ -125,53 +125,6 @@ h5_write_attribute <- function(handle, name, x, type=NULL, scalar=FALSE) {
 }
 
 #' @export
-h5_object_exists <- function(handle, name) {
-    name %in% h5ls(handle, datasetinfo=FALSE, recursive=FALSE)$name
-}
-
-#' @export
-h5_read_vector <- function(handle, name, check=FALSE, default=NULL, bit64conversion = "int") {
-    if (check) {
-        if (!h5_object_exists(handle, name)) {
-            return(default)
-        }
-    }
-
-    dhandle <- H5Dopen(handle, name)
-    on.exit(H5Dclose(dhandle), add=TRUE, after=FALSE)
-    output <- H5Dread(dhandle, bit64conversion=bit64conversion, drop=TRUE)
-
-    if (is.raw(output)) {
-        storage.mode(output) <- "integer"
-    } else if (is.character(output) && H5Tget_cset(H5Dget_type(dhandle)) == 1L) {
-        Encoding(output) <- "UTF-8"
-    }
-
-    output
-}
-
-#' @export
-h5_read_attribute <- function(handle, name, check=FALSE, default=NULL, bit64conversion = "int") {
-    if (check) {
-        if (!H5Aexists(handle, name)) {
-            return(default)
-        }
-    }
-
-    ahandle <- H5Aopen_by_name(handle, name=name)
-    on.exit(H5Aclose(ahandle), add=TRUE, after=FALSE)
-    output <- H5Aread(ahandle, bit64conversion=bit64conversion)
-
-    if (is.raw(output)) {
-        storage.mode(output) <- "integer"
-    } else if (is.character(output) && H5Tget_cset(H5Aget_type(ahandle)) == 1L) {
-        Encoding(output) <- "UTF-8"
-    }
-
-    output
-}
-
-#' @export
 h5_cast <- function(current, expected.type, missing.placeholder, respect.nan.payload=FALSE) {
     restore_min_integer <- function(y) {
         z <- FALSE

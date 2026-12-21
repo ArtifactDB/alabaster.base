@@ -2,7 +2,6 @@
 #include "H5Cpp.h"
 
 #include "utils.h"
-#include "traverse_array_by_chunk.h"
 #include "VlenReclaimer.h"
 #include "cast_to_double.h"
 #include "extract_dimensions.h"
@@ -11,21 +10,200 @@
 #include <algorithm>
 #include <cstdint>
 
-template<typename OuterLoop_, typename InnerLoop_>
-void read_array_by_chunk(
-    const std::vector<hsize_t>& dims,
-    const std::vector<hsize_t>& chunkdims,
-    OuterLoop_ outer_loop,
-    InnerLoop_ inner_loop
-) {
-    traverse_array_by_chunk(
-        dims,
-        chunkdims,
-        std::move(outer_loop),
-        std::move(inner_loop),
-        [&](const H5::DataSpace& file_space, const H5::DataSpace& mem_space) -> void {}
-    );
+template<typename Integer_>
+Rcpp::NumericVector read_integer_scalar_dataset_as_double(H5::DataSet& handle, const H5::PredType& dtype) {
+    Integer_ tmp;
+    handle.read(&tmp, dtype);
+    Rcpp::NumericVector dvec(1);
+    dvec[0] = cast_to_double(tmp);
+    return dvec;
 }
+
+template<typename Size_, typename Sign_>
+Rcpp::NumericVector read_integer_scalar_dataset_as_double(H5::DataSet& handle, Size_ dsize, Sign_ dsign){
+    if (dsize == 4 && dsign == H5T_SGN_NONE) {
+        return read_integer_scalar_dataset_as_double<std::uint32_t>(handle, H5::PredType::NATIVE_UINT32);
+    } else if (dsize <= 8 && dsign == H5T_SGN_2) {
+        return read_integer_scalar_dataset_as_double<std::int64_t>(handle, H5::PredType::NATIVE_INT64);
+    } else if (dsize <= 8 && dsign == H5T_SGN_NONE) {
+        return read_integer_scalar_dataset_as_double<std::uint64_t>(handle, H5::PredType::NATIVE_UINT64);
+    } else {
+        throw std::runtime_error("unsupported HDF5 integer type");
+    }
+}
+
+template<typename Integer_>
+Rcpp::NumericVector read_integer_1d_dataset_as_double(H5::DataSet& handle, hsize_t len, const H5::PredType& dtype, const std::vector<hsize_t>& dims, int mock_chunk_size) {
+    auto dvec = sanisizer::create<Rcpp::NumericVector>(len);
+    auto dptr = static_cast<double*>(dvec.begin());
+
+    H5::StrType stype(handle);
+    auto chunkdims = extract_chunk_dims(handle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
+    const auto chunklen = chunkdims[0]; // this vector had better be length 1!
+    H5::DataSpace file_space(1, &len);
+    H5::DataSpace mem_space;
+
+    hsize_t counter = 0;
+    auto tmpvec = sanisizer::create<std::vector<Integer_> >(chunklen);
+    while (counter < len) {
+        const hsize_t curlen = sanisizer::min(len - counter, chunklen);
+        mem_space.setExtentSimple(1, &curlen);
+        mem_space.selectAll();
+        file_space.selectHyperslab(H5S_SELECT_SET, &curlen, &counter);
+        handle.read(tmpvec.data(), dtype, mem_space, file_space);
+        cast_to_double(tmpvec, dptr);
+    }
+
+    return dvec;
+}
+
+template<typename Size_, typename Sign_>
+Rcpp::NumericVector read_integer_1d_dataset_as_double(H5::DataSet& handle, hsize_t len, Size_ dsize, Sign_ dsign, const std::vector<hsize_t>& dims, int mock_chunk_size) {
+    if (dsize == 4 && dsign == H5T_SGN_NONE) {
+        return read_integer_1d_dataset_as_double<std::uint32_t>(handle, len, H5::PredType::NATIVE_UINT32, dims, mock_chunk_size);
+    } else if (dsize <= 8 && dsign == H5T_SGN_2) {
+        return read_integer_1d_dataset_as_double<std::int64_t>(handle, len, H5::PredType::NATIVE_INT64, dims, mock_chunk_size);
+    } else if (dsize <= 8 && dsign == H5T_SGN_NONE) {
+        return read_integer_1d_dataset_as_double<std::uint64_t>(handle, len, H5::PredType::NATIVE_UINT64, dims, mock_chunk_size);
+    } else {
+        throw std::runtime_error("unsupported HDF5 integer type");
+    }
+}
+
+template<typename Integer_>
+Rcpp::NumericVector read_integer_dataset_as_double_test(H5::DataSet& handle, hsize_t len, const H5::PredType& dtype) {
+    auto dvec = sanisizer::create<Rcpp::NumericVector>(len);
+    auto dptr = static_cast<double*>(dvec.begin());
+    auto tmpvec = sanisizer::create<std::vector<Integer_> >(len);
+    handle.read(tmpvec.data(), dtype);
+    cast_to_double(tmpvec, dptr);
+    return dvec;
+}
+
+template<typename Size_, typename Sign_>
+Rcpp::NumericVector read_integer_dataset_as_double_test(H5::DataSet& handle, hsize_t len, Size_ dsize, Sign_ dsign) {
+    if (dsize == 4 && dsign == H5T_SGN_NONE) {
+        return read_integer_dataset_as_double_test<std::uint32_t>(handle, len, H5::PredType::NATIVE_UINT32);
+    } else if (dsize <= 8 && dsign == H5T_SGN_2) {
+        return read_integer_dataset_as_double_test<std::int64_t>(handle, len, H5::PredType::NATIVE_INT64);
+    } else if (dsize <= 8 && dsign == H5T_SGN_NONE) {
+        return read_integer_dataset_as_double_test<std::uint64_t>(handle, len, H5::PredType::NATIVE_UINT64);
+    } else {
+        throw std::runtime_error("unsupported HDF5 integer type");
+    }
+}
+
+/**************************************************/
+
+Rcpp::StringVector read_string_scalar_dataset(H5::DataSet& handle) {
+    Rcpp::StringVector svec(1);
+    H5::StrType stype(handle);
+    const auto enc = (stype.getCset() == H5T_CSET_ASCII ? CE_ANY : CE_UTF8);
+
+    // TODO: replace with ritsuko's read_scalar_string functions.
+    H5::DataSpace dest(H5S_SCALAR);
+    if (stype.isVariableStr()) {
+        std::vector<const char*> block_ptrs(1);
+        handle.read(block_ptrs.data(), stype, dest);
+        VlenReclaimer rclm(block_ptrs.data(), stype, dest);
+        svec[0] = Rcpp::String(block_ptrs[0], enc);
+    } else {
+        const auto elsize = stype.getSize();
+        std::vector<char> block_buffer(sanisizer::sum<typename std::vector<char>::size_type>(elsize, 1));
+        handle.read(block_buffer.data(), stype, dest);
+        svec[0] = Rcpp::String(block_buffer.data(), enc);
+    }
+    return svec;
+}
+
+Rcpp::StringVector read_string_1d_dataset(H5::DataSet& handle, hsize_t len, const std::vector<hsize_t>& dims, int mock_chunk_size) {
+    H5::StrType stype(handle);
+    auto chunkdims = extract_chunk_dims(handle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
+    const auto chunklen = chunkdims[0]; // this vector had better be length 1!
+    H5::DataSpace file_space(1, &len);
+    H5::DataSpace mem_space;
+
+    auto svec = sanisizer::create<Rcpp::StringVector>(len);
+    const auto enc = (stype.getCset() == H5T_CSET_ASCII ? CE_ANY : CE_UTF8);
+
+    // TODO: replace with ritsuko's Stream1dStringDataset.
+    if (stype.isVariableStr()) {
+        auto block_ptrs = sanisizer::create<std::vector<const char*> >(chunklen);
+        auto block_strs = sanisizer::create<std::vector<Rcpp::String> >(chunklen);
+        hsize_t counter = 0;
+        while (counter < len) {
+            const hsize_t curlen = sanisizer::min(len - counter, chunklen);
+            mem_space.setExtentSimple(1, &curlen);
+            mem_space.selectAll();
+            file_space.selectHyperslab(H5S_SELECT_SET, &curlen, &counter);
+            handle.read(block_ptrs.data(), stype, mem_space, file_space);
+            [[maybe_unused]] VlenReclaimer deleter(block_ptrs.data(), stype, mem_space);
+            for (I<decltype(curlen)> i = 0; i < curlen; ++i) {
+                svec[i + counter] = Rcpp::String(block_ptrs[i], enc);
+            }
+            counter += curlen;
+        }
+
+    } else {
+        const auto elsize = stype.getSize();
+        std::vector<char> block_buffer(sanisizer::product<typename std::vector<char>::size_type>(chunklen, elsize));
+        std::vector<char> tmp_buffer(sanisizer::sum<typename std::vector<char>::size_type>(elsize, 1));
+        hsize_t counter = 0;
+        while (counter < len) {
+            const hsize_t curlen = sanisizer::min(len - counter, chunklen);
+            mem_space.setExtentSimple(1, &curlen);
+            mem_space.selectAll();
+            file_space.selectHyperslab(H5S_SELECT_SET, &curlen, &counter);
+            handle.read(block_buffer.data(), stype, mem_space, file_space);
+            for (I<decltype(curlen)> i = 0; i < curlen; ++i) {
+                std::copy_n(
+                    block_buffer.data() + sanisizer::product_unsafe<std::size_t>(i, elsize),
+                    elsize,
+                    tmp_buffer.begin()
+                );
+                svec[i + counter] = Rcpp::String(tmp_buffer.data(), enc);
+            }
+            counter += curlen;
+        }
+    }
+
+    return svec;
+}
+
+Rcpp::StringVector read_string_dataset_test(H5::DataSet& handle, hsize_t len) {
+    H5::StrType stype(handle);
+    auto output = sanisizer::create<Rcpp::StringVector>(len);
+    const auto enc = (stype.getCset() == H5T_CSET_ASCII ? CE_ANY : CE_UTF8);
+    auto svec = sanisizer::create<Rcpp::StringVector>(len);
+    H5::DataSpace file_space(1, &len);
+
+    if (stype.isVariableStr()) {
+        auto block_ptrs = sanisizer::create<std::vector<const char*> >(len);
+        handle.read(block_ptrs.data(), stype);
+        [[maybe_unused]] VlenReclaimer deleter(block_ptrs.data(), stype, file_space);
+        for (I<decltype(len)> i = 0; i < len; ++i) {
+            svec[i] = Rcpp::String(block_ptrs[i], enc);
+        }
+
+    } else {
+        const auto elsize = stype.getSize();
+        std::vector<char> block_buffer(sanisizer::product<typename std::vector<char>::size_type>(len, elsize));
+        std::vector<char> tmp_buffer(sanisizer::sum<typename std::vector<char>::size_type>(elsize, 1));
+        handle.read(block_buffer.data(), stype);
+        for (I<decltype(len)> i = 0; i < len; ++i) {
+            std::copy_n(
+                block_buffer.data() + sanisizer::product_unsafe<std::size_t>(i, elsize),
+                elsize,
+                tmp_buffer.begin()
+            );
+            svec[i] = Rcpp::String(tmp_buffer.data(), enc);
+        }
+    }
+
+    return svec;
+}
+
+/**************************************************/
 
 //[[Rcpp::export(rng=false)]]
 Rcpp::List h5_read_dataset(Rcpp::RObject dptr, bool test_read_full, int mock_chunk_size) {
@@ -58,110 +236,16 @@ Rcpp::List h5_read_dataset(Rcpp::RObject dptr, bool test_read_full, int mock_chu
 
         } else {
             // If it's too large for a 32-bit integer, we try to convert it to double-precision.
-            // We do this chunk by chunk to avoid allocating more memory than we need.
-            auto dvec = sanisizer::create<Rcpp::NumericVector>(len);
-
-            if (ndims) {
-                if (len) {
-                    if (!test_read_full) {
-                        auto chunkdims = extract_chunk_dims(dhandle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
-                        const auto chunklen = dimprod<hsize_t>(chunkdims);
-
-                        if (dsize == 4 && dsign == H5T_SGN_NONE) {
-                            auto tmpvec = sanisizer::create<std::vector<std::uint32_t> >(chunklen);
-                            read_array_by_chunk(
-                                dims,
-                                chunkdims, 
-                                [&](const H5::DataSpace& file_space, const H5::DataSpace& mem_space) -> bool {
-                                    dhandle.read(tmpvec.data(), H5::PredType::NATIVE_UINT32, mem_space, file_space);
-                                    return true;
-                                },
-                                [&](hsize_t chunk_offset, hsize_t full_offset) -> void {
-                                    dvec[full_offset] = cast_to_double(tmpvec[chunk_offset]);
-                                }
-                            );
-
-                        } else if (dsize <= 8 && dsign == H5T_SGN_2) {
-                            auto tmpvec = sanisizer::create<std::vector<std::int64_t> >(chunklen);
-                            read_array_by_chunk(
-                                dims,
-                                chunkdims, 
-                                [&](const H5::DataSpace& file_space, const H5::DataSpace& mem_space) -> bool {
-                                    dhandle.read(tmpvec.data(), H5::PredType::NATIVE_INT64, mem_space, file_space);
-                                    return true;
-                                },
-                                [&](hsize_t chunk_offset, hsize_t full_offset) -> void {
-                                    dvec[full_offset] = cast_to_double(tmpvec[chunk_offset]);
-                                }
-                            );
-
-                        } else if (dsize <= 8 && dsign == H5T_SGN_NONE) {
-                            auto tmpvec = sanisizer::create<std::vector<std::uint64_t> >(chunklen);
-                            read_array_by_chunk(
-                                dims,
-                                chunkdims, 
-                                [&](const H5::DataSpace& file_space, const H5::DataSpace& mem_space) -> bool {
-                                    dhandle.read(tmpvec.data(), H5::PredType::NATIVE_UINT64, mem_space, file_space);
-                                    return true;
-                                },
-                                [&](hsize_t chunk_offset, hsize_t full_offset) -> void {
-                                    dvec[full_offset] = cast_to_double(tmpvec[chunk_offset]);
-                                }
-                            );
-
-                        } else {
-                            throw std::runtime_error("unsupported HDF5 integer type");
-                        }
-
-                    } else {
-                        // For testing purposes only, to compare against chunk traversal.
-                        if (dsize == 4 && dsign == H5T_SGN_NONE) {
-                            auto tmpvec = sanisizer::create<std::vector<std::uint32_t> >(len);
-                            dhandle.read(tmpvec.data(), H5::PredType::NATIVE_UINT32);
-                            for (hsize_t i = 0; i < len; ++i) {
-                                dvec[i] = cast_to_double(tmpvec[i]);
-                            }
-
-                        } else if (dsize <= 8 && dsign == H5T_SGN_2) {
-                            auto tmpvec = sanisizer::create<std::vector<std::int64_t> >(len);
-                            dhandle.read(tmpvec.data(), H5::PredType::NATIVE_INT64);
-                            for (hsize_t i = 0; i < len; ++i) {
-                                dvec[i] = cast_to_double(tmpvec[i]);
-                            }
-
-                        } else if (dsize <= 8 && dsign == H5T_SGN_NONE) {
-                            auto tmpvec = sanisizer::create<std::vector<std::uint64_t> >(len);
-                            dhandle.read(tmpvec.data(), H5::PredType::NATIVE_UINT64);
-                            for (hsize_t i = 0; i < len; ++i) {
-                                dvec[i] = cast_to_double(tmpvec[i]);
-                            }
-
-                        } else {
-                            throw std::runtime_error("unsupported HDF5 integer type");
-                        }
-                    }
-                }
-
+            if (test_read_full) {
+                output["value"] = read_integer_dataset_as_double_test(dhandle, len, dsize, dsign);
+            } else if (ndims == 1) {
+                output["value"] = read_integer_1d_dataset_as_double(dhandle, len, dsize, dsign, dims, mock_chunk_size);
+            } else if (ndims == 0) {
+                output["value"] = read_integer_scalar_dataset_as_double(dhandle, dsize, dsign);
             } else {
-                // Much simpler logic for scalars.
-                if (dsize == 4 && dsign == H5T_SGN_NONE) {
-                    std::uint32_t tmp;
-                    dhandle.read(&tmp, H5::PredType::NATIVE_UINT32);
-                    dvec[0] = cast_to_double(tmp);
-                } else if (dsize <= 8 && dsign == H5T_SGN_2) {
-                    std::int64_t tmp;
-                    dhandle.read(&tmp, H5::PredType::NATIVE_INT64);
-                    dvec[0] = cast_to_double(tmp);
-                } else if (dsize <= 8 && dsign == H5T_SGN_NONE) {
-                    std::uint64_t tmp;
-                    dhandle.read(&tmp, H5::PredType::NATIVE_UINT64);
-                    dvec[0] = cast_to_double(tmp);
-                } else {
-                    throw std::runtime_error("unsupported HDF5 integer type");
-                }
+                // TODO: implement this with ritsuko's new IterateChunks class.
+                throw std::runtime_error("only 1-dimensional or scalar datasets are currently supported");
             }
-
-            output["value"] = dvec;
         }
 
     } else if (dclass == H5T_FLOAT) {
@@ -174,93 +258,16 @@ Rcpp::List h5_read_dataset(Rcpp::RObject dptr, bool test_read_full, int mock_chu
         const auto enc = (stype.getCset() == H5T_CSET_ASCII ? CE_ANY : CE_UTF8);
         auto svec = sanisizer::create<Rcpp::StringVector>(len);
 
-        if (ndims) {
-            if (len) {
-                if (!test_read_full) {
-                    // Here, the idea is to only load each chunk in at a time, and convert it to an R string accordingly. 
-                    auto chunkdims = extract_chunk_dims(dhandle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
-                    const auto chunklen = dimprod<hsize_t>(chunkdims);
-
-                    if (stype.isVariableStr()) {
-                        auto block_ptrs = sanisizer::create<std::vector<const char*> >(chunklen);
-                        read_array_by_chunk(
-                            dims,
-                            chunkdims, 
-                            [&](const H5::DataSpace& file_space, const H5::DataSpace& mem_space) -> VlenReclaimer {
-                                dhandle.read(block_ptrs.data(), stype, mem_space, file_space);
-                                return VlenReclaimer(block_ptrs.data(), stype, mem_space);
-                            },
-                            [&](hsize_t chunk_offset, hsize_t full_offset) -> void {
-                                svec[full_offset] = Rcpp::String(block_ptrs[chunk_offset], enc);
-                            }
-                        );
-
-                    } else {
-                        const auto elsize = stype.getSize();
-                        std::vector<char> block_buffer(sanisizer::product<typename std::vector<char>::size_type>(chunklen, elsize));
-                        std::vector<char> tmp_buffer(sanisizer::sum<typename std::vector<char>::size_type>(elsize, 1));
-                        read_array_by_chunk(
-                            dims,
-                            chunkdims, 
-                            [&](const H5::DataSpace& file_space, const H5::DataSpace& mem_space) -> bool {
-                                dhandle.read(block_buffer.data(), stype, mem_space, file_space);
-                                return true;
-                            },
-                            [&](hsize_t chunk_offset, hsize_t full_offset) -> void {
-                                std::copy_n(
-                                    block_buffer.data() + sanisizer::product_unsafe<std::size_t>(chunk_offset, elsize),
-                                    elsize,
-                                    tmp_buffer.begin()
-                                );
-                                svec[full_offset] = Rcpp::String(tmp_buffer.data(), enc);
-                            }
-                        );
-                    }
-
-                } else {
-                    // For testing purposes only, to compare against chunk traversal.
-                    if (stype.isVariableStr()) {
-                        auto block_ptrs = sanisizer::create<std::vector<const char*> >(len);
-                        dhandle.read(block_ptrs.data(), stype);
-                        VlenReclaimer reclaimer(block_ptrs.data(), stype, dspace);
-                        for (hsize_t i = 0; i < len; ++i) {
-                            svec[i] = Rcpp::String(block_ptrs[i], enc);
-                        }
-
-                    } else {
-                        const auto elsize = stype.getSize();
-                        std::vector<char> block_buffer(sanisizer::product<typename std::vector<char>::size_type>(len, elsize));
-                        std::vector<char> tmp_buffer(sanisizer::sum<typename std::vector<char>::size_type>(elsize, 1));
-                        dhandle.read(block_buffer.data(), stype);
-                        for (hsize_t i = 0; i < len; ++i) {
-                            std::copy_n(
-                                block_buffer.data() + sanisizer::product_unsafe<std::size_t>(i, elsize),
-                                elsize,
-                                tmp_buffer.begin()
-                            );
-                            svec[i] = Rcpp::String(tmp_buffer.data(), enc);
-                        }
-                    }
-                }
-            }
-
+        if (test_read_full) {
+            output["value"] = read_string_dataset_test(dhandle, len);
+        } else if (ndims == 1) {
+            output["value"] = read_string_1d_dataset(dhandle, len, dims, mock_chunk_size);
+        } else if (ndims == 0) {
+            output["value"] = read_string_scalar_dataset(dhandle);
         } else {
-            // Of course, for scalar strings, life is much easier.
-            H5::DataSpace dest(H5S_SCALAR);
-            if (stype.isVariableStr()) {
-                std::vector<const char*> block_ptrs(1);
-                dhandle.read(block_ptrs.data(), stype, dest);
-                VlenReclaimer rclm(block_ptrs.data(), stype, dest);
-                svec[0] = Rcpp::String(block_ptrs[0], enc);
-            } else {
-                const auto elsize = stype.getSize();
-                std::vector<char> block_buffer(sanisizer::sum<typename std::vector<char>::size_type>(elsize, 1));
-                dhandle.read(block_buffer.data(), stype, dest);
-                svec[0] = Rcpp::String(block_buffer.data(), enc);
-            }
+            // TODO: implement this with ritsuko's new IterateChunks class.
+            throw std::runtime_error("only 1-dimensional or scalar datasets are currently supported");
         }
-
-        output["value"] = svec;
 
     } else {
         throw std::runtime_error("unsupported vector type");

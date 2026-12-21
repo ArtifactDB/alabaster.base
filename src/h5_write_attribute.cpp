@@ -19,10 +19,7 @@ SEXP h5_write_attribute(Rcpp::RObject aptr, Rcpp::RObject vec) {
         aspace.getSimpleExtentDims(dims.data());
     }
 
-    R_xlen_t len = 1; // defaults to length 1 if scalar, i.e., ndims == 0.
-    for (I<decltype(ndims)> d = 0; d < ndims; ++d) {
-        len = sanisizer::product<R_xlen_t>(len, dims[d]);
-    }
+    const auto len = dimprod<hsize_t>(dims);
 
     if (vec.sexp_type() == INTSXP) {
         Rcpp::IntegerVector ivec(vec);
@@ -56,19 +53,17 @@ SEXP h5_write_attribute(Rcpp::RObject aptr, Rcpp::RObject vec) {
                 throw std::runtime_error("missing strings should be replaced with a placeholder");
             }
         }
-
+            
+        // HDF5 doesn't allow partial writes of attributes.
+        // They're not chunked so you'd still have to read/write the entire block.
         if (stype.isVariableStr()) {
-            // Populating the vector of Rcpp::Strings first, just in case c_string() references an internal buffer of the Rcpp::String.
-            // Otherwise, we might end up with dangling pointers when the Rcpp::String is ultimately destroyed.
             std::vector<Rcpp::String> block_strs;
-            block_strs.reserve(len);
-            for (hsize_t s = 0; s < len; ++s) {
-                block_strs.push_back(svec[s]);
-            }
+            sanisizer::reserve(block_strs, len); // ensure that push_backs() do not allocate that we can safely refer to back() to get a non-dangling pointer.
             std::vector<const char*> block_ptrs;
             block_ptrs.reserve(len);
-            for (hsize_t s = 0; s < len; ++s) {
-                block_ptrs.push_back(block_strs[s].get_cstring());
+            for (I<decltype(len)> s = 0; s < len; ++s) {
+                block_strs.push_back(svec[s]);
+                block_ptrs.push_back(block_strs.back().get_cstring());
             }
             ahandle.write(stype, block_ptrs.data());
 

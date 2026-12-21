@@ -2,30 +2,119 @@
 #include "H5Cpp.h"
 
 #include "utils.h"
-#include "traverse_array_by_chunk.h"
 
 #include <cstddef>
 #include <algorithm>
 #include <cstring>
+#include <vector>
+#include <stdexcept>
 
-template<typename InnerLoop_, typename OuterLoop_>
-void write_array_by_chunk(
-    const std::vector<hsize_t>& dims,
-    const std::vector<hsize_t>& chunkdims,
-    InnerLoop_ inner_loop,
-    OuterLoop_ outer_loop
-) {
-    traverse_array_by_chunk(
-        dims,
-        chunkdims,
-        [&](const H5::DataSpace& file_space, const H5::DataSpace& mem_space) -> bool { return false; },
-        std::move(inner_loop),
-        std::move(outer_loop)
-    );
+void write_string_scalar_dataset(H5::DataSet& dhandle, Rcpp::StringVector svec) {
+    H5::StrType stype(dhandle);
+
+    if (stype.isVariableStr()) {
+        Rcpp::String current(svec[0]);
+        std::vector<const char*> ptrs(1);
+        ptrs[0] = current.get_cstring();
+        dhandle.write(ptrs.data(), stype);
+
+    } else {
+        const auto elsize = stype.getSize();
+        auto tmp_buffer = sanisizer::create<std::vector<char> >(elsize);
+        Rcpp::String current(svec[0]);
+        const auto ptr = current.get_cstring();
+        std::copy_n(
+            ptr,
+            sanisizer::min(elsize, std::strlen(ptr)),
+            tmp_buffer.begin()
+        );
+        dhandle.write(tmp_buffer.data(), stype);
+    }
+}
+
+// Writing it in full for testing purposes.
+void write_string_dataset_test(H5::DataSet& dhandle, hsize_t len, Rcpp::StringVector svec) {
+    H5::StrType stype(dhandle);
+
+    if (stype.isVariableStr()) {
+        auto block_ptrs = sanisizer::create<std::vector<const char*> >(len);
+        auto block_strs = sanisizer::create<std::vector<Rcpp::String> >(len);
+        for (I<decltype(len)> i = 0; i < len; ++i) {
+            // Storing a temporary to ensure that the C string pointers are valid.
+            block_strs[i] = Rcpp::String(svec[i]);
+            block_ptrs[i] = block_strs[i].get_cstring();
+        }
+        dhandle.write(block_ptrs.data(), stype);
+
+    } else {
+        const auto elsize = stype.getSize();
+        std::vector<char> block_buffer(sanisizer::product<typename std::vector<char>::size_type>(len, elsize));
+        for (I<decltype(len)> i = 0; i < len; ++i) {
+            Rcpp::String current(svec[i]);
+            const auto ptr = current.get_cstring();
+            std::copy_n(
+                ptr,
+                sanisizer::min(elsize, std::strlen(ptr)),
+                block_buffer.data() + sanisizer::product_unsafe<std::size_t>(i, elsize)
+            );
+        }
+        dhandle.write(block_buffer.data(), stype);
+    }
+}
+
+// The idea is to only load each chunk in at a time, and convert it to an R string accordingly. 
+void write_string_1d_dataset(H5::DataSet& dhandle, hsize_t len, Rcpp::StringVector svec, const std::vector<hsize_t>& dims, int mock_chunk_size) {
+    H5::StrType stype(dhandle);
+    auto chunkdims = extract_chunk_dims(dhandle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
+    const auto chunklen = chunkdims[0]; // this vector had better be length 1!
+    H5::DataSpace file_space(1, &len);
+    H5::DataSpace mem_space;
+
+    if (stype.isVariableStr()) {
+        auto block_ptrs = sanisizer::create<std::vector<const char*> >(chunklen);
+        auto block_strs = sanisizer::create<std::vector<Rcpp::String> >(chunklen);
+        hsize_t counter = 0;
+        while (counter < len) {
+            const hsize_t curlen = sanisizer::min(len - counter, chunklen);
+            for (I<decltype(curlen)> i = 0; i < curlen; ++i) {
+                // Storing a temporary to ensure that the C string pointers are valid.
+                block_strs[i] = Rcpp::String(svec[i + counter]);
+                block_ptrs[i] = block_strs[i].get_cstring();
+            }
+            mem_space.setExtentSimple(1, &curlen);
+            mem_space.selectAll();
+            file_space.selectHyperslab(H5S_SELECT_SET, &curlen, &counter);
+            dhandle.write(block_ptrs.data(), stype, file_space, mem_space);
+            counter += curlen;
+        }
+
+    } else {
+        const auto elsize = stype.getSize();
+        std::vector<char> block_buffer(sanisizer::product<typename std::vector<char>::size_type>(chunklen, elsize));
+        hsize_t counter = 0;
+        while (counter < len) {
+            const hsize_t curlen = sanisizer::min(len - counter, chunklen);
+            for (I<decltype(curlen)> i = 0; i < curlen; ++i) {
+                Rcpp::String current(svec[i + counter]);
+                const auto ptr = current.get_cstring();
+                std::copy_n(
+                    ptr,
+                    sanisizer::min(elsize, std::strlen(ptr)),
+                    block_buffer.data() + sanisizer::product_unsafe<std::size_t>(i, elsize)
+                );
+            }
+            mem_space.setExtentSimple(1, &curlen);
+            mem_space.selectAll();
+            file_space.selectHyperslab(H5S_SELECT_SET, &curlen, &counter);
+            dhandle.write(block_buffer.data(), stype, file_space, mem_space);
+            std::fill(block_buffer.begin(), block_buffer.end(), 0);
+            counter += curlen;
+        }
+    }
 }
 
 //[[Rcpp::export(rng=false)]]
-SEXP h5_write_dataset(Rcpp::RObject dptr, Rcpp::RObject vec, bool test_write_full, int mock_chunk_size) {
+SEXP h5_write_dataset(Rcpp::RObject dptr, Rcpp::RObject vec, int str_test_write_full, int str_mock_chunk_size) {
     auto& dhandle = extract_dataset(dptr);
 
     auto dspace = dhandle.getSpace();
@@ -60,7 +149,6 @@ SEXP h5_write_dataset(Rcpp::RObject dptr, Rcpp::RObject vec, bool test_write_ful
         dhandle.write(static_cast<const double*>(dvec.begin()), H5::PredType::NATIVE_DOUBLE);
 
     } else if (vec.sexp_type() == STRSXP) {
-        H5::StrType stype(dhandle);
         Rcpp::StringVector svec(vec);
         if (!sanisizer::is_equal(len, svec.size())) {
             throw std::runtime_error("dataset and vector lengths are not consistent");
@@ -71,103 +159,19 @@ SEXP h5_write_dataset(Rcpp::RObject dptr, Rcpp::RObject vec, bool test_write_ful
             }
         }
 
-        if (ndims) {
-            if (len) {
-                if (!test_write_full) {
-                    // Here, the idea is to only load each chunk in at a time, and convert it to an R string accordingly. 
-                    auto chunkdims = extract_chunk_dims(dhandle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
-                    const auto chunklen = dimprod<hsize_t>(chunkdims);
-
-                    if (stype.isVariableStr()) {
-                        auto block_ptrs = sanisizer::create<std::vector<const char*> >(chunklen);
-                        auto block_strs = sanisizer::create<std::vector<Rcpp::String> >(chunklen);
-                        write_array_by_chunk(
-                            dims,
-                            chunkdims, 
-                            [&](hsize_t chunk_offset, hsize_t full_offset) -> void {
-                                // Storing a temporary to ensure that the C string pointers are valid.
-                                block_strs[chunk_offset] = Rcpp::String(svec[full_offset]);
-                                block_ptrs[chunk_offset] = block_strs[chunk_offset].get_cstring();
-                            },
-                            [&](const H5::DataSpace& src_space, const H5::DataSpace& dest_space) -> void {
-                                dhandle.write(block_ptrs.data(), stype, dest_space, src_space);
-                            }
-                        );
-
-                    } else {
-                        const auto elsize = stype.getSize();
-                        std::vector<char> block_buffer(sanisizer::product<typename std::vector<char>::size_type>(chunklen, elsize));
-                        write_array_by_chunk(
-                            dims,
-                            chunkdims, 
-                            [&](hsize_t chunk_offset, hsize_t full_offset) -> void {
-                                Rcpp::String current(svec[full_offset]);
-                                const auto ptr = current.get_cstring();
-                                std::copy_n(
-                                    ptr,
-                                    sanisizer::min(elsize, std::strlen(ptr)),
-                                    block_buffer.data() + sanisizer::product_unsafe<std::size_t>(chunk_offset, elsize)
-                                );
-                            },
-                            [&](const H5::DataSpace& src_space, const H5::DataSpace& dest_space) -> void {
-                                dhandle.write(block_buffer.data(), stype, dest_space, src_space);
-                                std::fill(block_buffer.begin(), block_buffer.end(), 0);
-                            }
-                        );
-                    }
-
-                } else {
-                    // For testing purposes only, to compare against chunk traversal.
-                    if (stype.isVariableStr()) {
-                        auto block_ptrs = sanisizer::create<std::vector<const char*> >(len);
-                        auto block_strs = sanisizer::create<std::vector<Rcpp::String> >(len);
-                        for (hsize_t i = 0; i < len; ++i) {
-                            block_strs[i] = Rcpp::String(svec[i]);
-                            block_ptrs[i] = block_strs[i].get_cstring();
-                        }
-                        dhandle.write(block_ptrs.data(), stype);
-
-                    } else {
-                        const auto elsize = stype.getSize();
-                        std::vector<char> block_buffer(sanisizer::product<typename std::vector<char>::size_type>(len, elsize));
-                        for (hsize_t i = 0; i < len; ++i) {
-                            Rcpp::String current(svec[i]);
-                            const auto ptr = current.get_cstring();
-                            std::copy_n(
-                                ptr,
-                                sanisizer::min(elsize, std::strlen(ptr)),
-                                block_buffer.data() + sanisizer::product_unsafe<std::size_t>(i, elsize)
-                            );
-                        }
-                        dhandle.write(block_buffer.data(), stype);
-                    }
-                }
-            }
-
+        if (str_test_write_full) {
+            write_string_dataset_test(dhandle, len, svec);
+        } else if (ndims == 1) {
+            write_string_1d_dataset(dhandle, len, svec, dims, str_mock_chunk_size);
+        } else if (ndims == 0) {
+            write_string_scalar_dataset(dhandle, svec);
         } else {
-            // Much simpler for scalars.
-            if (stype.isVariableStr()) {
-                Rcpp::String current(svec[0]);
-                std::vector<const char*> ptrs(1);
-                ptrs[0] = current.get_cstring();
-                dhandle.write(ptrs.data(), stype);
-
-            } else {
-                const auto elsize = stype.getSize();
-                auto tmp_buffer = sanisizer::create<std::vector<char> >(elsize);
-                Rcpp::String current(svec[0]);
-                const auto ptr = current.get_cstring();
-                std::copy_n(
-                    ptr,
-                    sanisizer::min(elsize, std::strlen(ptr)),
-                    tmp_buffer.begin()
-                );
-                dhandle.write(tmp_buffer.data(), stype);
-            }
+            // TODO: implement this with ritsuko's new IterateChunks class.
+            throw std::runtime_error("only 1-dimensional or scalar string dataset are currently supported");
         }
 
     } else {
-        throw std::runtime_error("unsupported vector type");
+        throw std::runtime_error("unsupported SEXP type");
     }
 
     return R_NilValue;

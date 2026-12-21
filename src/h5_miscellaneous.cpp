@@ -1,7 +1,6 @@
 #include "Rcpp.h"
 #include "H5Cpp.h"
 
-#include "traverse_array_by_chunk.h"
 #include "extract_dimensions.h"
 #include "utils.h"
 
