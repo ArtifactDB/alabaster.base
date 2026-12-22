@@ -48,6 +48,7 @@ h5OpenDataSet <- function(handle, name) {
 }
 
 #' @export
+#' @rdname h5OpenDataSet
 h5CloseDataSet <- function(handle) {
     stopifnot("dataset" %in% attr(handle, "type"))
     h5_close_dataset(handle)

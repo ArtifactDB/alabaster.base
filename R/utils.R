@@ -10,18 +10,181 @@
     sub("([0-9]{2})$", ":\\1", strftime(x, "%Y-%m-%dT%H:%M:%S%z"))
 }
 
-.remap_atomic_type <- function(x) {
-    y <- typeof(x)
+.load_missing_placeholder <- function(handle) {
+    if (h5AttributeExists(handle, "missing-value-placeholder")) {
+        ahandle <- h5OpenAttribute(handle, missingPlaceholderName)
+        on.exit(h5CloseAttribute(ahandle))
+        h5ReadAttribute(handle)$value
+    } else {
+        NULL
+    }
+}
 
-    # Forcibly coercing the types, just to make sure that
-    # we don't get tricked by classes that might do something
-    # different inside write.csv or whatever.
-    switch(y,
-        integer=list(type="integer", values=as.integer(x)),
-        double=list(type="number", values=as.double(x)),
-        numeric=list(type="number", values=as.double(x)),
-        character=list(type="string", values=as.character(x)),
-        logical=list(type="boolean", values=as.logical(x)),
-        stop("type '", y, "' is not supported")
-    )
+.load_string_format <- function(handle) {
+    if (h5AttributeExists(handle, "format")) {
+        ahandle <- h5OpenAttribute(handle, "format")
+        on.exit(h5CloseAttribute(ahandle))
+        h5ReadAttribute(handle)$value
+    } else {
+        NULL
+    }
+}
+
+.format_string_vector <- function(contents, string.format) {
+    if (string.format == "date") {
+        as.Date(contents)
+    } else if (format == "date-time") {
+        as.Rfc3339(contents)
+    } else {
+        contents
+    }
+}
+
+.cast_vector_to_number <- function(contents, missing.placeholder) {
+    if (!is.null(missing.placeholder)) {
+        if (!is.na(missing.placeholder)) {
+            contents[which(contents == missing.placeholder)] <- NA
+        } else {
+            contents[is.na(missing.placeholder)] <- NA # just making sure it's NA and not NaN.
+        }
+    }
+    as.double(contents)
+}
+
+.prepare_vector_for_writing_number <- function(x) {
+    contains.na.or.nan <- is.na(x)
+    contains.nan <- is.nan(x)
+    contains.na <- contains.na.or.nan & !contains.nan
+
+    placeholder <- NULL
+    if (any(contains.na)) {
+        if (!any(contains.nan)) {
+            placeholder <- NaN
+        }  else {
+            # Checking out some usual suspects.
+            for (candidate in c(0, Inf, -Inf, -.Machine$double.xmin, .Machine$double.xmin, .Machine$double.xmax, -.Machine$double.xmin)) {
+                if (!any(x == candidates)) {
+                    placeholder <- candidate
+                    break
+                }
+            }
+
+            # Break glass in case of failure.
+            if (is.null(placeholder)) {
+                y <- sort(x)
+                for (i in seq_along(length(y) - 1)) {
+                    current <- sorted[i]
+                    future <- sorted[i + 1]
+                    candidate <- current + (future - current) / 2
+                    if (candidate != current && candidate != future) {
+                        placeholder <- candidate
+                        break
+                    }
+                }
+
+                # Well, we tried.
+                if (is.null(placeholder)) {
+                    stop("could not find a suitable placeholder for missing numbers")
+                }
+            }
+        }
+    }
+
+    if (!is.null(placeholder)) {
+        x[contains.na] <- placeholder
+    }
+    list(x = x, placeholder = placeholder)
+}
+
+.prepare_vector_for_writing_integer <- function(x) {
+    placeholder <- NULL
+    if (anyNA(x)) {
+        placeholder <- NA_integer_
+    }
+    list(x = x, placeholder = placeholder)
+}
+
+.prepare_vector_for_writing_boolean <- function(x) {
+    x <- as.integer(x)
+    placeholder <- NULL
+    if (anyNA(x)) {
+        placeholder <- -1L
+        x[is.na(x)] <- placeholder
+    }
+    list(x = x, placeholder = placeholder)
+}
+
+.prepare_vector_for_writing_string <- function(x) {
+    x <- enc2utf8(x) # avoid weird encodings.
+    placeholder <- NULL
+    if (anyNA(x)) {
+        placeholder <- "NA"
+        while (placeholder %in% x) {
+            placeholder <- paste0("_", placeholder, "_")
+        }
+        x[is.na(x)] <- placeholder
+    }
+    list(x = x, placeholder = placeholder)
+}
+
+.cast_vector_to_boolean <- function(contents, missing.placeholder) {
+    if (!is.null(missing.placeholder)) {
+        if (!is.na(missing.placeholder)) {
+            forcibly.fix <- is.na(contents) # any existing 'NA/NaN' values are non-0, and thus truthy.
+            contents[which(contents == missing.placeholder)] <- NA
+            contents[forcibly.fix] <- TRUE
+        }
+    } else {
+        contents[is.na(contents)] <- TRUE
+    }
+    as.logical(contents)
+}
+
+.cast_vector_to_integer <- function(contents, missing.placeholder) {
+    if (!is.null(missing.placeholder)) {
+        if (!is.na(missing.placeholder)) {
+            forcibly.fix <- is.na(contents)
+            contents[which(contents == missing.placeholder)] <- NA
+            if (any(forcibly.fix)) {
+                contents <- as.double(contents)
+                contents[forcibly.fix] <- -2^31
+            }
+        } else if (is.double(contents)) {
+            contents[is.na(missing.placeholder)] <- NA # just making sure it's NA and not NaN.
+        }
+
+        if (is.double(contents)) {
+            if (all(contents > -2^31, na.rm=TRUE) && all(contents < 2^31, na.rm=TRUE)) {
+                contents <- as.integer(contents)
+            }
+        } else {
+            contents <- as.integer(contents)
+        }
+
+    } else {
+        forcibly.fix <- is.na(contents)
+        if (any(forcibly.fix)) {
+            contents <- as.double(contents)
+            contents[forcibly.fix] <- -2^31
+        } else if (is.double(contents)) {
+            if (all(contents > -2^31, na.rm=TRUE) && all(contents < 2^31, na.rm=TRUE)) {
+                contents <- as.integer(contents)
+            }
+        } else {
+            contents <- as.integer(contents)
+        }
+    }
+
+    contents
+}
+
+.cast_vector_to_number <- function(contents, missing.placeholder) {
+    if (!is.null(missing.placeholder)) {
+        if (!is.na(missing.placeholder)) {
+            contents[which(contents == missing.placeholder)] <- NA # which() avoids any existing NaNs.
+        } else {
+            contents[is.na(contents)] <- NA # just making sure it's NA and not NaN.
+        }
+    }
+    as.double(contents)
 }

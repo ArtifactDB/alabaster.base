@@ -38,6 +38,7 @@ h5OpenGroup <- function(handle, name) {
 }
 
 #' @export
+#' @rdname h5OpenGroup
 h5CloseGroup <- function(handle) {
     stopifnot("group" %in% attr(handle, "type"))
     h5_close_group(handle)

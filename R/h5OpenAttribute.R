@@ -44,7 +44,7 @@
 #' h5CloseGroup(fhandle)
 #'
 #' @export
-openAttribute <- function(handle, name) {
+h5OpenAttribute <- function(handle, name) {
     handle_type <- attr(handle, "type")
     ptr <- NULL
     if ("group" %in% handle_type) {
@@ -59,7 +59,8 @@ openAttribute <- function(handle, name) {
 }
 
 #' @export
-closeAttribute <- function(handle) {
+#' @rdname h5OpenAttribute
+h5CloseAttribute <- function(handle) {
     stopifnot("attribute" %in% attr(handle, "type"))
     h5_close_attribute(handle)
     invisible(NULL)

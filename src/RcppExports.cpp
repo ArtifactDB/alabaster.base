@@ -331,15 +331,15 @@ BEGIN_RCPP
 END_RCPP
 }
 // h5_write_dataset
-SEXP h5_write_dataset(Rcpp::RObject dptr, Rcpp::RObject vec, bool test_write_full, int mock_chunk_size);
-RcppExport SEXP _alabaster_base_h5_write_dataset(SEXP dptrSEXP, SEXP vecSEXP, SEXP test_write_fullSEXP, SEXP mock_chunk_sizeSEXP) {
+SEXP h5_write_dataset(Rcpp::RObject dptr, Rcpp::RObject vec, int str_test_write_full, int str_mock_chunk_size);
+RcppExport SEXP _alabaster_base_h5_write_dataset(SEXP dptrSEXP, SEXP vecSEXP, SEXP str_test_write_fullSEXP, SEXP str_mock_chunk_sizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::RObject >::type dptr(dptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::RObject >::type vec(vecSEXP);
-    Rcpp::traits::input_parameter< bool >::type test_write_full(test_write_fullSEXP);
-    Rcpp::traits::input_parameter< int >::type mock_chunk_size(mock_chunk_sizeSEXP);
-    rcpp_result_gen = Rcpp::wrap(h5_write_dataset(dptr, vec, test_write_full, mock_chunk_size));
+    Rcpp::traits::input_parameter< int >::type str_test_write_full(str_test_write_fullSEXP);
+    Rcpp::traits::input_parameter< int >::type str_mock_chunk_size(str_mock_chunk_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(h5_write_dataset(dptr, vec, str_test_write_full, str_mock_chunk_size));
     return rcpp_result_gen;
 END_RCPP
 }

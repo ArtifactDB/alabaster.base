@@ -117,8 +117,8 @@ h5_write_attribute <- function(aptr, vec) {
     .Call(`_alabaster_base_h5_write_attribute`, aptr, vec)
 }
 
-h5_write_dataset <- function(dptr, vec, test_write_full, mock_chunk_size) {
-    .Call(`_alabaster_base_h5_write_dataset`, dptr, vec, test_write_full, mock_chunk_size)
+h5_write_dataset <- function(dptr, vec, str_test_write_full, str_mock_chunk_size) {
+    .Call(`_alabaster_base_h5_write_dataset`, dptr, vec, str_test_write_full, str_mock_chunk_size)
 }
 
 not_rfc3339 <- function(x) {

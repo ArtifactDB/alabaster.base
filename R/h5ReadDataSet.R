@@ -2,39 +2,42 @@
 #'
 #' Read the contents of a HDF5 DataSet.
 #'
-#' @param handle External pointer to a HDF5 DataSet, typically returned by \code{\link{openDataSet}}.
+#' @param handle External pointer to a HDF5 DataSet, typically returned by \code{\link{h5OpenDataSet}}.
 #'
 #' @return List containing:
 #' \itemize{
 #' \item \code{value}, the contents of the DataSet as an atomic vector.
+#' 
 #' \item \code{dims}, numeric vector containing the dimensions of the DataSet.
+#' This is length zero for scalars.
 #' }
 #'
 #' @details
 #' Integer data may be promoted to double-precision \code{value},
 #' if the range of values of the integer type is not a subset of the range of values of a signed 32-bit integer.
+#' This conversion will throw an error if any precision is lost.
 #'
 #' @author Aaron Lun
 #' @examples
 #' tmp <- tempfile(fileext=".h5")
-#' fhandle <- createFile(tmp)
-#' dhandle <- createDataSet(
+#' fhandle <- h5CreateFile(tmp)
+#' dhandle <- h5CreateDataSet(
 #'     fhandle,
 #'     "bar",
-#'     type = createFloatType(64),
+#'     type = h5CreateFloatType(64),
 #'     dim = c(10, 20)
 #' )
-#' closeDataSet(dhandle)
-#' closeGroup(fhandle)
+#' h5CloseDataSet(dhandle)
+#' h5CloseGroup(fhandle)
 #'
-#' fhandle <- openFile(handle)
-#' dhandle <- openDataSet(fhandle, "bar")
-#' readDataSet(dhandle)
-#' closeDataSet(dhandle)
-#' closeGroup(fhandle)
+#' fhandle <- h5OpenFile(handle)
+#' dhandle <- h5OpenDataSet(fhandle, "bar")
+#' h5ReadDataSet(dhandle)
+#' h5CloseDataSet(dhandle)
+#' h5CloseGroup(fhandle)
 #'
 #' @export
-readDataSet <- function(handle) {
+h5ReadDataSet <- function(handle) {
     stopifnot("dataset" %in% attr(handle, "type"))
     h5_read_dataset(handle, test_read_full = FALSE, mock_chunk_size = 10000L)
 }

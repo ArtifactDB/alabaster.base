@@ -23,52 +23,64 @@
 #' @export
 readAtomicVector <- function(path, metadata, ...) {
     fpath <- file.path(path, "contents.h5")
-    fhandle <- H5Fopen(fpath, flags="H5F_ACC_RDONLY")
-    on.exit(.H5Fclose_null(fhandle), add=TRUE, after=FALSE)
+    fhandle <- h5OpenFile(fpath)
+    on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
 
     host <- "atomic_vector"
-    ghandle <- H5Gopen(fhandle, host)
-    on.exit(.H5Gclose_null(ghandle), add=TRUE, after=FALSE)
+    ghandle <- h5OpenGroup(fhandle, host)
+    on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
 
-    expected.type <- h5_read_attribute(ghandle, "type")
+    expected.type <- local({
+        ahandle <- h5OpenAttribute(ghandle, "type")
+        on.exit(h5CloseAttribute(ahandle))
+        h5ReadAttribute(ahandle)$value
+    })
+
     if (expected.type == "vls") {
-        vhandle <- H5Dopen(ghandle, "pointers")
-        on.exit(.H5Dclose_null(vhandle), add=TRUE, after=FALSE)
-        missing.placeholder <- h5_read_attribute(vhandle, missingPlaceholderName, check=TRUE, default=NULL)
+        phandle <- h5OpenDataSet(ghandle, "pointers")
+        on.exit(h5CloseDataSet(phandle), add=TRUE, after=FALSE)
 
-        # Need to do this tedious song and dance to get an exclusive file handle.
-        vhandle <- .H5Dclose_null(vhandle)
-        ghandle <- .H5Gclose_null(ghandle)
-        fhandle <- .H5Fclose_null(fhandle)
+        hhandle <- h5OpenDataSet(ghandle, "heap")
+        on.exit(h5CloseDataSet(hhandle), add=TRUE, after=FALSE)
 
-        contents <- h5_read_vls_array(fpath, paste0(host, "/pointers"), paste0(host, "/heap"), missing.placeholder=missing.placeholder)
-        contents <- as.vector(contents)
-
-        # Reopening this for downstream operations.
-        fhandle <- H5Fopen(fpath, "H5F_ACC_RDONLY")
-        ghandle <- H5Gopen(fhandle, "atomic_vector")
+        missing.placeholder <- .load_missing_placeholder(phandle)
+        contents <- h5ReadVlsArray(phandle, hhandle, missing.placeholder = missing.placeholder)
+        contents <- as.vector(contents$value)
 
     } else {
-        vhandle <- H5Dopen(ghandle, "values")
-        on.exit(H5Dclose(vhandle), add=TRUE, after=FALSE)
-        contents <- H5Dread(vhandle, drop=TRUE)
-        missing.placeholder <- h5_read_attribute(vhandle, missingPlaceholderName, check=TRUE, default=NULL)
+        vhandle <- h5OpenDataSet(ghandle, "values")
+        on.exit(h5CloseDataSet(vhandle), add=TRUE, after=FALSE)
+        contents <- h5ReadDataSet(vhandle)$value
+        missing.placeholder <- .load_missing_placeholder(vhandle)
 
-        contents <- h5_cast(contents, expected.type=expected.type, missing.placeholder=missing.placeholder)
         if (expected.type == "string") {
-            if (H5Aexists(ghandle, "format")) {
-                format <- h5_read_attribute(ghandle, "format")
-                if (format == "date") {
-                    contents <- as.Date(contents)
-                } else if (format == "date-time") {
-                    contents <- as.Rfc3339(contents)
-                }
+            if (!is.null(missing.placeholder)) {
+                contents[contents == missing.placeholder] <- NA
             }
+            if (h5AttributeExists(ghandle, "format")) {
+                format <- local({
+                    ahandle <- h5OpenAttribute(ghandle, "format")
+                    on.exit(h5CloseAttribute(ahandle))
+                    h5ReadAttribute(ahandle)$value
+                })
+                contents <- .format_string_vector(contents, format)
+            }
+
+        } else if (expected.type == "integer") {
+            contents <- .cast_vector_to_integer(contents, missing.placeholder=missing.placeholder)
+        } else if (expected.type == "boolean") {
+            contents <- .cast_vector_to_boolean(contents, missing.placeholder=missing.placeholder)
+        } else if (expected.type == "number") {
+            contents <- .cast_vector_to_number(contents, missing.placeholder=missing.placeholder)
+        } else {
+            stop("unsupported type '", expected.type, "'")
         }
     }
 
-    if (h5_object_exists(ghandle, "names")) {
-        names(contents) <- h5_read_vector(ghandle, "names")
+    if (h5ChildExists(ghandle, "names")) {
+        nhandle <- h5OpenDataSet(ghandle, "names")
+        on.exit(h5CloseDataSet(nhandle), add=TRUE, after=FALSE)
+        names(contents) <- h5ReadDataSet(nhandle)$value
     }
 
     contents

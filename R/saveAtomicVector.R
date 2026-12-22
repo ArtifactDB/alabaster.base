@@ -27,75 +27,41 @@
 #' @name saveAtomicVector
 NULL
 
-.save_atomic_vector <- function(x, path, character.vls=FALSE, ...) {
+.save_numeric_vector <- function(x, path, type.name, dtype, placeholder.transform) {
     dir.create(path)
     ofile <- file.path(path, "contents.h5")
 
-    if (.is_datetime(x)) {
-        type <- "string"
-        format <- "date-time"
-        contents <- .sanitize_datetime(x)
+    fhandle <- h5CreateFile(ofile)
+    on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
+    ghandle <- h5CreateGroup(fhandle, "atomic_vector")
+    on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
 
-    } else if (is(x, "Date")) {
-        type <- "string"
-        format <- "date"
-        contents <- .sanitize_date(x)
+    transformed <- placeholder.transform(x)
+    dhandle <- h5CreateDataSet(ghandle, "values", dtype, length(x))
+    on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
+    h5WriteDataSet(dhandle, transformed$x)
 
-    } else {
-        stopifnot(is.atomic(x))
-        remapped <- .remap_atomic_type(x)
-        type <- remapped$type
-        contents <- remapped$values
-        format <- NULL
+    if (!is.null(transformed$placeholder)) {
+        local({
+            ahandle <- h5CreateAttribute(dhandle, missingPlaceholderName, dtype, NULL)
+            on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
+            h5WriteAttribute(ahandle, transformed$placeholder)
+        })
     }
 
-    fhandle <- H5Fcreate(ofile, "H5F_ACC_TRUNC")
-    on.exit(.H5Fclose_null(fhandle), add=TRUE, after=FALSE)
-    ghandle <- H5Gcreate(fhandle, "atomic_vector")
-    on.exit(.H5Gclose_null(ghandle), add=TRUE, after=FALSE)
+    local({
+        thandle <- h5CreateAttribute(ghandle, "type", h5CreateStringTypeFromVector(type.name), NULL)
+        on.exit(h5CloseAttribute(thandle), add=TRUE, after=FALSE)
+        h5WriteAttribute(thandle, type.name)
+    })
 
-    transformed <- transformVectorForHdf5(contents)
-    current <- transformed$transformed
-    missing.placeholder <- transformed$placeholder
-
-    saved.vls <- FALSE
-    if (type == "string" && is.null(format) && !isFALSE(character.vls)) {
-        if (is.null(character.vls)) {
-            character.vls <- h5_use_vls(current)
-        }
-        if (character.vls) {
-            # Need to do this tedious song and dance to get an exclusive file handle.
-            ghandle <- .H5Gclose_null(ghandle)
-            fhandle <- .H5Fclose_null(fhandle)
-
-            h5_write_vls_array(ofile, "atomic_vector", "pointers", "heap", current)
-            saved.vls <- TRUE
-            type <- "vls"
-
-            # Reopening this for downstream operations.
-            fhandle <- H5Fopen(ofile, "H5F_ACC_RDWR")
-            ghandle <- H5Gopen(fhandle, "atomic_vector")
-        }
-    }
-
-    if (saved.vls) {
-        dhandle <- H5Dopen(ghandle, "pointers")
-    } else {
-        dhandle <- h5_write_vector(ghandle, "values", current, emit=TRUE)
-    }
-    on.exit(H5Dclose(dhandle), add=TRUE, after=FALSE)
-
-    if (!is.null(missing.placeholder)) {
-        h5_write_attribute(dhandle, missingPlaceholderName, missing.placeholder, scalar=TRUE)
-    }
-
-    h5_write_attribute(ghandle, "type", type, scalar=TRUE)
-    if (!is.null(format)) {
-        h5_write_attribute(ghandle, "format", format, scalar=TRUE)
-    }
-
-    if (!is.null(names(x))) {
-        h5_write_vector(ghandle, "names", names(x))
+    nms <- names(x)
+    if (!is.null(nms)) {
+        local({
+            nhandle <- h5CreateDataSet(ghandle, "names", h5CreateStringTypeFromVector(nms), length(nms))
+            on.exit(h5CloseDataSet(nhandle), add=TRUE, after=FALSE)
+            h5WriteDataSet(nhandle, nms)
+        })
     }
 
     saveObjectFile(path, "atomic_vector", list(atomic_vector=list(version="1.1")))
@@ -104,38 +70,163 @@ NULL
 
 #' @export
 #' @rdname saveAtomicVector
-setMethod("saveObject", "integer", .save_atomic_vector)
+setMethod("saveObject", "integer", function(x, path, ...) {
+    .save_numeric_vector(
+        x,
+        path,
+        type.name = "integer", 
+        dtype = h5CreateIntegerType(32, TRUE),
+        placeholder.transform = .prepare_vector_for_writing_integer
+    )
+})
 
 #' @export
 #' @rdname saveAtomicVector
-setMethod("saveObject", "character", .save_atomic_vector)
+setMethod("saveObject", "logical", function(x, path, ...) {
+    .save_numeric_vector(
+        x,
+        path,
+        type.name = "boolean", 
+        dtype = h5CreateIntegerType(8, TRUE),
+        placeholder.transform = .prepare_vector_for_writing_boolean
+    )
+})
 
 #' @export
 #' @rdname saveAtomicVector
-setMethod("saveObject", "logical", .save_atomic_vector)
+setMethod("saveObject", "numeric", function(x, path, ...) {
+    .save_numeric_vector(
+        x,
+        path,
+        type.name = "number", 
+        dtype = h5CreateFloatType(64),
+        placeholder.transform = .prepare_vector_for_writing_number
+    )
+})
+
+########################################
+
+.save_string_vector <- function(x, path, format, placeholder, character.vls = FALSE) {
+    dir.create(path)
+    ofile <- file.path(path, "contents.h5")
+
+    fhandle <- h5CreateFile(ofile)
+    on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
+    ghandle <- h5CreateGroup(fhandle, "atomic_vector")
+    on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
+
+    type.name <- "string"
+
+    if (is.null(format) && !isFALSE(character.vls)) {
+        if (is.null(character.vls)) {
+            character.vls <- h5UseVls(current)
+        }
+        if (character.vls) {
+            handles <- h5WriteVlsArray(ghandle, "pointers", "heap", x, return.handles = "pointers")
+            on.exit(h5CloseDataSet(handles$pointers), add = TRUE, after = FALSE)
+            type.name <- "vls"
+            missing.attr.handle <- handles$pointers
+        }
+    }
+
+    if (type.name == "string") {
+        dhandle <- h5CreateDataSet(ghandle, "values", h5CreateStringTypeFromVector(x), length(x))
+        on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
+        h5WriteDataSet(dhandle, x)
+        missing.attr.handle <- dhandle
+    }
+
+    if (!is.null(placeholder)) {
+        local({
+            ahandle <- h5CreateAttribute(dhandle, missingPlaceholderName, h5CreateStringTypeFromVector(placeholder), NULL)
+            on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
+            h5WriteAttribute(ahandle, placeholder)
+        })
+    }
+
+    local({
+        thandle <- h5CreateAttribute(ghandle, "type", h5CreateStringTypeFromVector(type.name), NULL)
+        on.exit(h5CloseAttribute(thandle), add=TRUE, after=FALSE)
+        h5WriteAttribute(thandle, type.name)
+    })
+
+    if (!is.null(format)) {
+        local({
+            fhandle <- h5CreateAttribute(ghandle, "format", h5CreateStringTypeFromVector(format), NULL)
+            on.exit(h5CloseAttribute(fhandle), add=TRUE, after=FALSE)
+            h5WriteAttribute(fhandle, format)
+        })
+    }
+
+    nms <- names(x)
+    if (!is.null(nms)) {
+        local({
+            nhandle <- h5CreateDataSet(ghandle, "names", h5CreateStringTypeFromVector(nms), length(nms))
+            on.exit(h5CloseDataSet(nhandle), add=TRUE, after=FALSE)
+            h5WriteDataSet(nhandle, nms)
+        })
+    }
+
+    saveObjectFile(path, "atomic_vector", list(atomic_vector=list(version="1.1")))
+    invisible(NULL)
+}
 
 #' @export
 #' @rdname saveAtomicVector
-setMethod("saveObject", "double", .save_atomic_vector)
+setMethod("saveObject", "character", function(x, path, character.vls = FALSE, ...) {
+    transformed <- .prepare_vector_for_writing_string(x)
+    .save_string_vector(
+        transformed$x,
+        path,
+        format = NULL,
+        placeholder = transformed$placeholder,
+        character.vls = character.vls
+    )
+})
 
-#' @export
-#' @rdname saveAtomicVector
-setMethod("saveObject", "numeric", .save_atomic_vector)
-
-#' @export
-#' @rdname saveAtomicVector
-setMethod("saveObject", "Date", .save_atomic_vector)
-
-#' @export
-#' @rdname saveAtomicVector
-setMethod("saveObject", "POSIXlt", .save_atomic_vector)
-
-#' @export
-#' @rdname saveAtomicVector
-setMethod("saveObject", "POSIXct", .save_atomic_vector)
+########################################
 
 setOldClass(c("package_version", "numeric_version"))
 
 #' @export
 #' @rdname saveAtomicVector
-setMethod("saveObject", "numeric_version", function(x, path, ...) .save_atomic_vector(as.character(x), path, ...))
+setMethod("saveObject", "numeric_version", function(x, path, ...) .save_string_vector(as.character(x), path, ...))
+
+#' @export
+#' @rdname saveAtomicVector
+setMethod("saveObject", "Date", function(x, path, character.vls = FALSE, ...) {
+    x <- .sanitize_date(x)
+    placeholder <- NULL
+    if (anyNA(x)) {
+        placeholder <- "NA"
+    }
+    .save_string_vector(
+        x,
+        path,
+        format = "date",
+        placeholder = placeholder,
+        character.vls = character.vls
+    )
+})
+
+.save_date_time_vector <- function(x, path, character.vls = FALSE, ...) {
+    x <- .sanitize_datetime(x)
+    if (anyNA(x)) {
+        placeholder <- "NA"
+    }
+    .save_string_vector(
+        x,
+        path,
+        format = "date-time",
+        placeholder = placeholder,
+        character.vls = character.vls
+    )
+}
+
+#' @export
+#' @rdname saveAtomicVector
+setMethod("saveObject", "POSIXlt", .save_date_time_vector)
+
+#' @export
+#' @rdname saveAtomicVector
+setMethod("saveObject", "POSIXct", .save_date_time_vector)

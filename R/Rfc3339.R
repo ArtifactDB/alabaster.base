@@ -58,6 +58,9 @@
 NULL
 
 Rfc3339 <- function(x) {
+    if (!is.character(x)) {
+        storage.mode(x) <- "character"
+    }
     class(x) <- "Rfc3339"
     x
 }
