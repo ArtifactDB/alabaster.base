@@ -23,29 +23,45 @@
 #' @export
 readBaseFactor <- function(path, metadata, ...) {
     fpath <- file.path(path, "contents.h5")
-    fhandle <- H5Fopen(fpath, flags="H5F_ACC_RDONLY")
-    on.exit(H5Fclose(fhandle), add=TRUE, after=FALSE)
+    fhandle <- h5OpenFile(fpath)
+    on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
 
     host <- "string_factor"
-    ghandle <- H5Gopen(fhandle, host)
-    on.exit(H5Gclose(ghandle), add=TRUE, after=FALSE)
+    ghandle <- h5OpenGroup(fhandle, host)
+    on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
 
     codes <- .simple_read_codes(ghandle)
-    levels <- h5_read_vector(ghandle, "levels")
-    ordered <- h5_read_attribute(ghandle, "ordered", check=TRUE, default=NULL)
-    output <- factor(levels[codes], levels=levels, ordered=isTRUE(ordered > 0L))
 
-    if (h5_object_exists(ghandle, "names")) {
-        names(output) <- h5_read_vector(ghandle, "names")
+    lhandle <- h5OpenDataSet(ghandle, "levels")
+    on.exit(h5CloseDataSet(lhandle), add=TRUE, after=FALSE)
+    levels <- h5ReadDataSet(lhandle)$value
+
+    ordered <- FALSE
+    if (h5AttributeExists(ghandle, "ordered")) {
+        ordered <- local({
+            ahandle <- h5OpenAttribute(ghandle, "ordered")
+            on.exit(h5CloseAttribute(ahandle))
+            h5ReadAttribute(ahandle)$values != 0L
+        })
+    }
+
+    output <- factor(levels[codes], levels=levels, ordered=ordered)
+
+    if (h5ChildExists(ghandle, "names")) {
+        local({
+            nhandle <- h5OpenDataSet(ghandle, "names")
+            on.exit(h5CloseDataSet(nhandle))
+            names(output) <- h5ReadDataSet(nhandle)$value
+        })
     }
     output 
 }
 
 .simple_read_codes <- function(handle, name="codes") {
-    chandle <- H5Dopen(handle, name)
-    on.exit(H5Dclose(chandle), add=TRUE, after=FALSE)
-    codes <- H5Dread(chandle, drop=TRUE)
-    missing.placeholder <- h5_read_attribute(chandle, missingPlaceholderName, check=TRUE, default=NULL)
-    codes <- h5_cast(codes, expected.type="integer", missing.placeholder=missing.placeholder)
+    chandle <- h5OpenDataSet(handle, name)
+    on.exit(h5CloseDataSet(chandle), add=TRUE, after=FALSE)
+    codes <- h5ReadDataSet(chandle)$value
+    missing.placeholder <- .load_missing_placeholder(chandle)
+    codes <- .cast_vector_to_integer(codes, missing.placeholder)
     codes + 1L
 }

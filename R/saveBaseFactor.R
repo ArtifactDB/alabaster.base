@@ -27,39 +27,66 @@ setMethod("saveObject", "factor", function(x, path, ...) {
     dir.create(path, showWarnings=FALSE)
     ofile <- file.path(path, "contents.h5")
 
-    fhandle <- H5Fcreate(ofile, "H5F_ACC_TRUNC")
-    on.exit(H5Fclose(fhandle), add=TRUE, after=FALSE)
-    ghandle <- H5Gcreate(fhandle, "string_factor")
-    on.exit(H5Gclose(ghandle), add=TRUE, after=FALSE)
+    fhandle <- h5CreateFile(ofile)
+    on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
+    ghandle <- h5CreateGroup(fhandle, "string_factor")
+    on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
 
     if (is.ordered(x)) {
-        h5_write_attribute(ghandle, "ordered", 1L, scalar=TRUE)
+        local({
+            ahandle <- h5CreateAttribute(ghandle, "ordered", h5CreateIntegerType(8, sign=TRUE), NULL)
+            on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
+            h5WriteAttribute(ahandle, 1L)
+        })
     }
 
     .simple_save_codes(ghandle, x)
-    h5_write_vector(ghandle, "levels", levels(x))
+
+    levs <- levels(x)
+    lhandle <- h5CreateDataSet(ghandle, "levels", h5CreateStringTypeFromVector(levs), length(levs))
+    on.exit(h5CloseDataSet(lhandle), add=TRUE, after=FALSE)
+    h5WriteDataSet(lhandle, levs)
 
     saveObjectFile(path, "string_factor", list(string_factor=list(version="1.0")))
     invisible(NULL)
 })
 
-.simple_save_codes <- function(ghandle, x, save.names=TRUE) {
+.simple_save_codes <- function(ghandle, x, save.names = TRUE) {
+    nlev <- nlevels(x)
     codes <- as.integer(x) - 1L
 
     missing.placeholder <- NULL
     if (anyNA(codes)) {
-        missing.placeholder <- nlevels(x)
+        missing.placeholder <- nlev
         codes[is.na(codes)] <- missing.placeholder
     }
 
-    dhandle <- h5_write_vector(ghandle, "codes", codes, type="H5T_NATIVE_UINT32", emit=TRUE)
-    on.exit(H5Dclose(dhandle), add=TRUE, after=FALSE)
+    if (nlev < 2^16) {
+        dtype <- h5CreateIntegerType(16, sign=FALSE)
+    } else if (nlev < 2^32) {
+        dtype <- h5CreateIntegerType(32, sign=FALSE)
+    } else {
+        stop("too many levels to save for a 32-bit unsigned integer")
+    }
+
+    dhandle <- h5CreateDataSet(ghandle, "codes", dtype, length(codes))
+    on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
+    h5WriteDataSet(dhandle, codes)
 
     if (!is.null(missing.placeholder)) {
-        h5_write_attribute(dhandle, missingPlaceholderName, missing.placeholder, type="H5T_NATIVE_UINT32", scalar=TRUE)
+        local({
+            ahandle <- h5CreateAttribute(dhandle, missingPlaceholderName, dtype, NULL)
+            on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
+            h5WriteAttribute(ahandle, missing.placeholder)
+        })
     }
 
     if (save.names && !is.null(names(x))) {
-        h5_write_vector(ghandle, "names", names(x))
+        nms <- names(x)
+        local({
+            nhandle <- h5CreateDataSet(ghandle, "names", h5CreateStringTypeFromVector(nms), length(nms))
+            on.exit(h5CloseDataSet(nhandle), add=TRUE, after=FALSE)
+            h5WriteDatSet(nhandle, nms)
+        })
     }
 }

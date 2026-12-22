@@ -12,7 +12,7 @@
 
 .load_missing_placeholder <- function(handle) {
     if (h5AttributeExists(handle, "missing-value-placeholder")) {
-        ahandle <- h5OpenAttribute(handle, missingPlaceholderName)
+        ahandle <- h5OpenAttribute(handle, "missing-value-placeholder")
         on.exit(h5CloseAttribute(ahandle))
         h5ReadAttribute(handle)$value
     } else {
@@ -38,17 +38,6 @@
     } else {
         contents
     }
-}
-
-.cast_vector_to_number <- function(contents, missing.placeholder) {
-    if (!is.null(missing.placeholder)) {
-        if (!is.na(missing.placeholder)) {
-            contents[which(contents == missing.placeholder)] <- NA
-        } else {
-            contents[is.na(missing.placeholder)] <- NA # just making sure it's NA and not NaN.
-        }
-    }
-    as.double(contents)
 }
 
 .prepare_vector_for_writing_number <- function(x) {
@@ -150,10 +139,11 @@
                 contents[forcibly.fix] <- -2^31
             }
         } else if (is.double(contents)) {
-            contents[is.na(missing.placeholder)] <- NA # just making sure it's NA and not NaN.
+            contents[is.na(contents)] <- NA_real_ # just making sure it's NA and not NaN.
         }
 
         if (is.double(contents)) {
+            # Exclude equality to 2^31 as R reserves that for NA_integer_.
             if (all(contents > -2^31, na.rm=TRUE) && all(contents < 2^31, na.rm=TRUE)) {
                 contents <- as.integer(contents)
             }
@@ -181,7 +171,7 @@
 .cast_vector_to_number <- function(contents, missing.placeholder) {
     if (!is.null(missing.placeholder)) {
         if (!is.na(missing.placeholder)) {
-            contents[which(contents == missing.placeholder)] <- NA # which() avoids any existing NaNs.
+            contents[which(contents == missing.placeholder)] <- NA
         } else {
             contents[is.na(contents)] <- NA # just making sure it's NA and not NaN.
         }
