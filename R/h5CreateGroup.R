@@ -2,7 +2,7 @@
 #'
 #' Create a new HDF5 Group.
 #'
-#' @param handle External pointer to a HDF5 Group. 
+#' @param handle External pointer to a HDF5 Group with write permissions. 
 #' @param name String containing the name of the Group.
 #'
 #' @return External pointer to a HDF5 Group.

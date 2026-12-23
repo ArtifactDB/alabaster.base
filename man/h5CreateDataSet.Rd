@@ -7,7 +7,7 @@
 h5CreateDataSet(handle, name, type, dims, compress = 6, chunk.dims = NULL)
 }
 \arguments{
-\item{handle}{External pointer to a HDF5 Group.}
+\item{handle}{External pointer to a HDF5 Group with write permissions.}
 
 \item{name}{String containing the name of the DataSet.}
 

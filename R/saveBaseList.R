@@ -177,7 +177,7 @@ saveBaseListFormat <- (function() {
         codes[is.na(codes)] <- missing.placeholder
     }
 
-    dtype <- h5CreateIntegerType(32, signed = TRUE)
+    dtype <- h5CreateIntegerType(32, TRUE)
     dhandle <- h5CreateDataSet(handle, "data", dtype, length(codes))
     on.exit(h5CloseDataSet(dhandle))
     h5WriteDataSet(dhandle, codes)

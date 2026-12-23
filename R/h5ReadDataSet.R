@@ -7,7 +7,6 @@
 #' @return List containing:
 #' \itemize{
 #' \item \code{value}, the contents of the DataSet as an atomic vector.
-#' 
 #' \item \code{dims}, numeric vector containing the dimensions of the DataSet.
 #' This is length zero for scalars.
 #' }

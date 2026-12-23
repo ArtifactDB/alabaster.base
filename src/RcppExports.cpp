@@ -34,36 +34,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// any_actually_numeric_na
-bool any_actually_numeric_na(Rcpp::NumericVector x);
-RcppExport SEXP _alabaster_base_any_actually_numeric_na(SEXP xSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(any_actually_numeric_na(x));
-    return rcpp_result_gen;
-END_RCPP
-}
-// is_actually_numeric_na
-Rcpp::LogicalVector is_actually_numeric_na(Rcpp::NumericVector x);
-RcppExport SEXP _alabaster_base_is_actually_numeric_na(SEXP xSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(is_actually_numeric_na(x));
-    return rcpp_result_gen;
-END_RCPP
-}
-// choose_numeric_missing_placeholder
-double choose_numeric_missing_placeholder(Rcpp::NumericVector x);
-RcppExport SEXP _alabaster_base_choose_numeric_missing_placeholder(SEXP xSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(choose_numeric_missing_placeholder(x));
-    return rcpp_result_gen;
-END_RCPP
-}
 // h5_group_attribute_exists
 bool h5_group_attribute_exists(Rcpp::RObject gptr, std::string aname);
 RcppExport SEXP _alabaster_base_h5_group_attribute_exists(SEXP gptrSEXP, SEXP anameSEXP) {
@@ -319,6 +289,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// h5_read_vls_array
+Rcpp::List h5_read_vls_array(Rcpp::RObject pptr, Rcpp::RObject hptr, std::size_t buffer_size, Rcpp::Nullable<Rcpp::CharacterVector> placeholder);
+RcppExport SEXP _alabaster_base_h5_read_vls_array(SEXP pptrSEXP, SEXP hptrSEXP, SEXP buffer_sizeSEXP, SEXP placeholderSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::RObject >::type pptr(pptrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::RObject >::type hptr(hptrSEXP);
+    Rcpp::traits::input_parameter< std::size_t >::type buffer_size(buffer_sizeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::CharacterVector> >::type placeholder(placeholderSEXP);
+    rcpp_result_gen = Rcpp::wrap(h5_read_vls_array(pptr, hptr, buffer_size, placeholder));
+    return rcpp_result_gen;
+END_RCPP
+}
 // h5_write_attribute
 SEXP h5_write_attribute(Rcpp::RObject aptr, Rcpp::RObject vec);
 RcppExport SEXP _alabaster_base_h5_write_attribute(SEXP aptrSEXP, SEXP vecSEXP) {
@@ -340,6 +323,33 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type str_test_write_full(str_test_write_fullSEXP);
     Rcpp::traits::input_parameter< int >::type str_mock_chunk_size(str_mock_chunk_sizeSEXP);
     rcpp_result_gen = Rcpp::wrap(h5_write_dataset(dptr, vec, str_test_write_full, str_mock_chunk_size));
+    return rcpp_result_gen;
+END_RCPP
+}
+// h5_use_vls
+bool h5_use_vls(Rcpp::CharacterVector x);
+RcppExport SEXP _alabaster_base_h5_use_vls(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(h5_use_vls(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// h5_write_vls_array
+Rcpp::List h5_write_vls_array(Rcpp::RObject gptr, std::string pointers_name, std::string heap_name, Rcpp::CharacterVector x, Rcpp::RObject raw_dim, int compress, Rcpp::RObject raw_chunks, size_t buffer_size);
+RcppExport SEXP _alabaster_base_h5_write_vls_array(SEXP gptrSEXP, SEXP pointers_nameSEXP, SEXP heap_nameSEXP, SEXP xSEXP, SEXP raw_dimSEXP, SEXP compressSEXP, SEXP raw_chunksSEXP, SEXP buffer_sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::RObject >::type gptr(gptrSEXP);
+    Rcpp::traits::input_parameter< std::string >::type pointers_name(pointers_nameSEXP);
+    Rcpp::traits::input_parameter< std::string >::type heap_name(heap_nameSEXP);
+    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::RObject >::type raw_dim(raw_dimSEXP);
+    Rcpp::traits::input_parameter< int >::type compress(compressSEXP);
+    Rcpp::traits::input_parameter< Rcpp::RObject >::type raw_chunks(raw_chunksSEXP);
+    Rcpp::traits::input_parameter< size_t >::type buffer_size(buffer_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(h5_write_vls_array(gptr, pointers_name, heap_name, x, raw_dim, compress, raw_chunks, buffer_size));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -508,57 +518,10 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// use_vls
-bool use_vls(Rcpp::CharacterVector x);
-RcppExport SEXP _alabaster_base_use_vls(SEXP xSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(use_vls(x));
-    return rcpp_result_gen;
-END_RCPP
-}
-// dump_vls
-SEXP dump_vls(std::string file, std::string group, std::string pointers, std::string heap, Rcpp::CharacterVector x, Rcpp::IntegerVector raw_dims, Rcpp::Nullable<Rcpp::IntegerVector> raw_chunks, int compress, bool scalar, size_t buffer_size);
-RcppExport SEXP _alabaster_base_dump_vls(SEXP fileSEXP, SEXP groupSEXP, SEXP pointersSEXP, SEXP heapSEXP, SEXP xSEXP, SEXP raw_dimsSEXP, SEXP raw_chunksSEXP, SEXP compressSEXP, SEXP scalarSEXP, SEXP buffer_sizeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::traits::input_parameter< std::string >::type file(fileSEXP);
-    Rcpp::traits::input_parameter< std::string >::type group(groupSEXP);
-    Rcpp::traits::input_parameter< std::string >::type pointers(pointersSEXP);
-    Rcpp::traits::input_parameter< std::string >::type heap(heapSEXP);
-    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type x(xSEXP);
-    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type raw_dims(raw_dimsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type raw_chunks(raw_chunksSEXP);
-    Rcpp::traits::input_parameter< int >::type compress(compressSEXP);
-    Rcpp::traits::input_parameter< bool >::type scalar(scalarSEXP);
-    Rcpp::traits::input_parameter< size_t >::type buffer_size(buffer_sizeSEXP);
-    rcpp_result_gen = Rcpp::wrap(dump_vls(file, group, pointers, heap, x, raw_dims, raw_chunks, compress, scalar, buffer_size));
-    return rcpp_result_gen;
-END_RCPP
-}
-// parse_vls
-Rcpp::CharacterVector parse_vls(std::string file, std::string pointers, std::string heap, size_t buffer_size, Rcpp::Nullable<Rcpp::CharacterVector> placeholder, bool native);
-RcppExport SEXP _alabaster_base_parse_vls(SEXP fileSEXP, SEXP pointersSEXP, SEXP heapSEXP, SEXP buffer_sizeSEXP, SEXP placeholderSEXP, SEXP nativeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::traits::input_parameter< std::string >::type file(fileSEXP);
-    Rcpp::traits::input_parameter< std::string >::type pointers(pointersSEXP);
-    Rcpp::traits::input_parameter< std::string >::type heap(heapSEXP);
-    Rcpp::traits::input_parameter< size_t >::type buffer_size(buffer_sizeSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::CharacterVector> >::type placeholder(placeholderSEXP);
-    Rcpp::traits::input_parameter< bool >::type native(nativeSEXP);
-    rcpp_result_gen = Rcpp::wrap(parse_vls(file, pointers, heap, buffer_size, placeholder, native));
-    return rcpp_result_gen;
-END_RCPP
-}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_alabaster_base_check_list_hdf5", (DL_FUNC) &_alabaster_base_check_list_hdf5, 3},
     {"_alabaster_base_check_list_json", (DL_FUNC) &_alabaster_base_check_list_json, 3},
-    {"_alabaster_base_any_actually_numeric_na", (DL_FUNC) &_alabaster_base_any_actually_numeric_na, 1},
-    {"_alabaster_base_is_actually_numeric_na", (DL_FUNC) &_alabaster_base_is_actually_numeric_na, 1},
-    {"_alabaster_base_choose_numeric_missing_placeholder", (DL_FUNC) &_alabaster_base_choose_numeric_missing_placeholder, 1},
     {"_alabaster_base_h5_group_attribute_exists", (DL_FUNC) &_alabaster_base_h5_group_attribute_exists, 2},
     {"_alabaster_base_h5_dataset_attribute_exists", (DL_FUNC) &_alabaster_base_h5_dataset_attribute_exists, 2},
     {"_alabaster_base_h5_child_exists", (DL_FUNC) &_alabaster_base_h5_child_exists, 3},
@@ -582,8 +545,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_alabaster_base_h5_close_group", (DL_FUNC) &_alabaster_base_h5_close_group, 1},
     {"_alabaster_base_h5_read_attribute", (DL_FUNC) &_alabaster_base_h5_read_attribute, 1},
     {"_alabaster_base_h5_read_dataset", (DL_FUNC) &_alabaster_base_h5_read_dataset, 3},
+    {"_alabaster_base_h5_read_vls_array", (DL_FUNC) &_alabaster_base_h5_read_vls_array, 4},
     {"_alabaster_base_h5_write_attribute", (DL_FUNC) &_alabaster_base_h5_write_attribute, 2},
     {"_alabaster_base_h5_write_dataset", (DL_FUNC) &_alabaster_base_h5_write_dataset, 4},
+    {"_alabaster_base_h5_use_vls", (DL_FUNC) &_alabaster_base_h5_use_vls, 1},
+    {"_alabaster_base_h5_write_vls_array", (DL_FUNC) &_alabaster_base_h5_write_vls_array, 8},
     {"_alabaster_base_not_rfc3339", (DL_FUNC) &_alabaster_base_not_rfc3339, 1},
     {"_alabaster_base_load_list_hdf5", (DL_FUNC) &_alabaster_base_load_list_hdf5, 3},
     {"_alabaster_base_load_list_json", (DL_FUNC) &_alabaster_base_load_list_json, 3},
@@ -599,9 +565,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_alabaster_base_deregister_satisfies_interface", (DL_FUNC) &_alabaster_base_deregister_satisfies_interface, 2},
     {"_alabaster_base_register_derived_from", (DL_FUNC) &_alabaster_base_register_derived_from, 2},
     {"_alabaster_base_deregister_derived_from", (DL_FUNC) &_alabaster_base_deregister_derived_from, 2},
-    {"_alabaster_base_use_vls", (DL_FUNC) &_alabaster_base_use_vls, 1},
-    {"_alabaster_base_dump_vls", (DL_FUNC) &_alabaster_base_dump_vls, 10},
-    {"_alabaster_base_parse_vls", (DL_FUNC) &_alabaster_base_parse_vls, 6},
     {NULL, NULL, 0}
 };
 

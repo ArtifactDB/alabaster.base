@@ -4,7 +4,7 @@
 \alias{saveAtomicVector}
 \alias{saveObject,integer-method}
 \alias{saveObject,logical-method}
-\alias{saveObject,double-method}
+\alias{saveObject,numeric-method}
 \alias{saveObject,character-method}
 \alias{saveObject,numeric_version-method}
 \alias{saveObject,Date-method}
@@ -16,7 +16,7 @@
 
 \S4method{saveObject}{logical}(x, path, ...)
 
-\S4method{saveObject}{double}(x, path, ...)
+\S4method{saveObject}{numeric}(x, path, ...)
 
 \S4method{saveObject}{character}(x, path, character.vls = FALSE, ...)
 

@@ -9,18 +9,6 @@ check_list_json <- function(file, num_external, parallel) {
     .Call(`_alabaster_base_check_list_json`, file, num_external, parallel)
 }
 
-any_actually_numeric_na <- function(x) {
-    .Call(`_alabaster_base_any_actually_numeric_na`, x)
-}
-
-is_actually_numeric_na <- function(x) {
-    .Call(`_alabaster_base_is_actually_numeric_na`, x)
-}
-
-choose_numeric_missing_placeholder <- function(x) {
-    .Call(`_alabaster_base_choose_numeric_missing_placeholder`, x)
-}
-
 h5_group_attribute_exists <- function(gptr, aname) {
     .Call(`_alabaster_base_h5_group_attribute_exists`, gptr, aname)
 }
@@ -113,12 +101,24 @@ h5_read_dataset <- function(dptr, test_read_full, mock_chunk_size) {
     .Call(`_alabaster_base_h5_read_dataset`, dptr, test_read_full, mock_chunk_size)
 }
 
+h5_read_vls_array <- function(pptr, hptr, buffer_size, placeholder) {
+    .Call(`_alabaster_base_h5_read_vls_array`, pptr, hptr, buffer_size, placeholder)
+}
+
 h5_write_attribute <- function(aptr, vec) {
     .Call(`_alabaster_base_h5_write_attribute`, aptr, vec)
 }
 
 h5_write_dataset <- function(dptr, vec, str_test_write_full, str_mock_chunk_size) {
     .Call(`_alabaster_base_h5_write_dataset`, dptr, vec, str_test_write_full, str_mock_chunk_size)
+}
+
+h5_use_vls <- function(x) {
+    .Call(`_alabaster_base_h5_use_vls`, x)
+}
+
+h5_write_vls_array <- function(gptr, pointers_name, heap_name, x, raw_dim, compress, raw_chunks, buffer_size) {
+    .Call(`_alabaster_base_h5_write_vls_array`, gptr, pointers_name, heap_name, x, raw_dim, compress, raw_chunks, buffer_size)
 }
 
 not_rfc3339 <- function(x) {
@@ -179,17 +179,5 @@ register_derived_from <- function(type, parent) {
 
 deregister_derived_from <- function(type, parent) {
     .Call(`_alabaster_base_deregister_derived_from`, type, parent)
-}
-
-use_vls <- function(x) {
-    .Call(`_alabaster_base_use_vls`, x)
-}
-
-dump_vls <- function(file, group, pointers, heap, x, raw_dims, raw_chunks, compress, scalar, buffer_size) {
-    .Call(`_alabaster_base_dump_vls`, file, group, pointers, heap, x, raw_dims, raw_chunks, compress, scalar, buffer_size)
-}
-
-parse_vls <- function(file, pointers, heap, buffer_size, placeholder, native) {
-    .Call(`_alabaster_base_parse_vls`, file, pointers, heap, buffer_size, placeholder, native)
 }
 

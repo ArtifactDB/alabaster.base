@@ -122,7 +122,7 @@ setMethod("saveObject", "numeric", function(x, path, ...) {
             character.vls <- h5UseVls(current)
         }
         if (character.vls) {
-            handles <- h5WriteVlsArray(ghandle, "pointers", "heap", x, return.handles = "pointers")
+            handles <- h5WriteVlsArray(ghandle, "pointers", "heap", x, return.pointers = TRUE)
             on.exit(h5CloseDataSet(handles$pointers), add = TRUE, after = FALSE)
             type.name <- "vls"
             missing.attr.handle <- handles$pointers

@@ -29,7 +29,7 @@
 #' h5CloseGroup(fhandle)
 #'
 #' @export
-listAttributes <- function(handle) {
+h5ListAttributes <- function(handle) {
     handle_type <- attr(handle, "type")
     if ("group" %in% handle_type) {
         h5_list_group_attributes(handle)
