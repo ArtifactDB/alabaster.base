@@ -38,7 +38,7 @@ Rcpp::NumericVector read_integer_1d_dataset_as_double(H5::DataSet& handle, hsize
     auto dptr = static_cast<double*>(dvec.begin());
 
     H5::StrType stype(handle);
-    auto chunkdims = extract_chunk_dims(handle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
+    auto chunkdims = extract_chunk_dimensions(handle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
     const auto chunklen = chunkdims[0]; // this vector had better be length 1!
     H5::DataSpace file_space(1, &len);
     H5::DataSpace mem_space;
@@ -118,7 +118,7 @@ Rcpp::StringVector read_string_scalar_dataset(H5::DataSet& handle) {
 
 Rcpp::StringVector read_string_1d_dataset(H5::DataSet& handle, hsize_t len, const std::vector<hsize_t>& dims, int mock_chunk_size) {
     H5::StrType stype(handle);
-    auto chunkdims = extract_chunk_dims(handle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
+    auto chunkdims = extract_chunk_dimensions(handle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
     const auto chunklen = chunkdims[0]; // this vector had better be length 1!
     H5::DataSpace file_space(1, &len);
     H5::DataSpace mem_space;

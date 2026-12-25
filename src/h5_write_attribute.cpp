@@ -2,6 +2,7 @@
 #include "H5Cpp.h"
 
 #include "utils.h"
+#include "extract_dimensions.h"
 
 #include <cstddef>
 #include <algorithm>

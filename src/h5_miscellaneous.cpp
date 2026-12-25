@@ -8,7 +8,7 @@
 SEXP test_mock_chunk_dims(Rcpp::RObject raw_dims, int mock_chunk_size) {
     const auto dims = extract_dimensions(raw_dims);
     H5::DSetCreatPropList dcpl;
-    auto chunk_dims = extract_chunk_dims(dcpl, dims, mock_chunk_size);
+    auto chunk_dims = extract_chunk_dimensions(dcpl, dims, mock_chunk_size);
     return report_dimensions(chunk_dims);
 }
 
