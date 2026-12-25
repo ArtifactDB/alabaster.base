@@ -8,6 +8,9 @@
 #'
 #' @return \code{value} is written to \code{handle}, and \code{NULL} is invisibly returned.
 #'
+#' @details
+#' See comments in \code{\link{h5CreateAttribute}} regarding the ordering of dimensions when \code{value} has two or more dimensions.
+#'
 #' @author Aaron Lun
 #' @examples
 #' tmp <- tempfile(fileext=".h5")

@@ -9,6 +9,11 @@
 #' @param dims Numeric vector of dimension extents.
 #' An empty vector or \code{NULL} indicates that the new Attribute is a scalar.
 #'
+#' @details
+#' \code{dims} is interpreted using HDF5's ordering of dimensions, i.e., the last dimension is the fastest-changing.
+#' This differs from R's interpretation where the first dimension is the fastest-changing.
+#' When saving an R array \code{x} with 2 or more dimensions, callers should either set \code{dims} to \code{rev(dims(x))} or transpose \code{x} in \code{\link{h5WriteAttribute}}.
+#'
 #' @return External pointer to a HDF5 Attribute.
 #'
 #' @author Aaron Lun

@@ -31,6 +31,11 @@ External pointer to a HDF5 DataSet.
 \description{
 Create a new DataSet in a HDF5 Group.
 }
+\details{
+\code{dims} and \code{chunk.dims} are interpreted using HDF5's ordering of dimensions, i.e., the last dimension is the fastest-changing.
+This differs from R's interpretation where the first dimension is the fastest-changing.
+When saving an R array \code{value} with 2 or more dimensions, callers should either set \code{dims} to \code{rev(dims(value))} or transpose \code{value} in \code{\link{h5WriteDataSet}}.
+}
 \examples{
 tmp <- tempfile(fileext = ".h5")
 fhandle <- h5CreateFile(tmp)

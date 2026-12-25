@@ -18,6 +18,9 @@ typically returned by \code{\link{h5OpenAttribute}} or \code{\link{h5CreateAttri
 \description{
 Write data to an existing HDF5 Attribute.
 }
+\details{
+See comments in \code{\link{h5CreateAttribute}} regarding the ordering of dimensions when \code{value} has two or more dimensions.
+}
 \examples{
 tmp <- tempfile(fileext=".h5")
 fhandle <- h5CreateFile(tmp)

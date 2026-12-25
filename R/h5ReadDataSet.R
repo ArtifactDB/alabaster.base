@@ -16,6 +16,10 @@
 #' if the range of values of the integer type is not a subset of the range of values of a signed 32-bit integer.
 #' This conversion will throw an error if any precision is lost.
 #'
+#' The reported \code{dims} uses HDF5's ordering of dimensions, i.e., the last dimension is the fastest-changing.
+#' This differs from R's ordering where the first dimension is the fastest-changing.
+#' Thus, \code{dims} should be reversed using it to set \code{dims(value)}.
+#'
 #' @author Aaron Lun
 #' @examples
 #' tmp <- tempfile(fileext=".h5")
