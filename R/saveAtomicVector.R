@@ -190,7 +190,14 @@ setOldClass(c("package_version", "numeric_version"))
 
 #' @export
 #' @rdname saveAtomicVector
-setMethod("saveObject", "numeric_version", function(x, path, ...) .save_string_vector(as.character(x), path, ...))
+setMethod("saveObject", "numeric_version", function(x, path, ...) {
+    x <- as.character(x)
+    placeholder <- NULL
+    if (anyNA(x)) {
+        placeholder <- "NA"
+    }
+    .save_string_vector(x, path, ...)
+})
 
 #' @export
 #' @rdname saveAtomicVector
@@ -211,6 +218,7 @@ setMethod("saveObject", "Date", function(x, path, character.vls = FALSE, ...) {
 
 .save_date_time_vector <- function(x, path, character.vls = FALSE, ...) {
     x <- .sanitize_datetime(x)
+    placeholder <- NULL
     if (anyNA(x)) {
         placeholder <- "NA"
     }
