@@ -112,25 +112,16 @@ setMethod("saveObject", "data.frame", function(x, path, DataFrame.character.vls=
             .write_df_column_factor(gdhandle, data.name, col)
 
         } else if (.is_datetime(col)) {
-            placeholder <- NULL
-            if (anyNA(col)) {
-                placeholder <- "NA"
-            }
-            .write_df_column_stringlike(gdhandle, data.name, .sanitize_datetime(transformed), placeholder = placeholder, format = "date-time")
+            transformed <- .prepare_vector_for_writing_datetime(col)
+            .write_df_column_stringlike(gdhandle, data.name, transformed$x, placeholder = transformed$placeholder, format = "date-time")
 
         } else if (is.numeric_version(col)) {
-            placeholder <- NULL
-            if (anyNA(col)) {
-                placeholder <- "NA"
-            }
-            .write_df_column_stringlike(gdhandle, data.name, as.character(col), placeholder = placeholder)
+            transformed <- .prepare_vector_for_writing_version(col)
+            .write_df_column_stringlike(gdhandle, data.name, transformed$x, placeholder = transformed$placeholder)
 
         } else if (is(col, "Date")) {
-            placeholder <- NULL
-            if (anyNA(col)) {
-                placeholder <- "NA"
-            }
-            .write_df_column_stringlike(gdhandle, data.name, .sanitize_date(col), placeholder = placeholder, format = "date")
+            transformed <- .prepare_vector_for_writing_date(col)
+            .write_df_column_stringlike(gdhandle, data.name, transformed$x, placeholder = transformed$placeholder, format = "date")
 
         } else if (is.atomic(col) && is.null(dim(col))) {
             if (is.character(col)) {

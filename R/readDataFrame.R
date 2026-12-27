@@ -119,18 +119,18 @@ readDataFrame <- function(path, metadata, ...) {
         on.exit(h5CloseDataSet(phandle), add=TRUE, after=FALSE)
         hhandle <- h5OpenDataSet(colhandle, "heap")
         on.exit(h5CloseDataSet(hhandle), add=TRUE, after=FALSE)
+        contents <- h5ReadVlsArray(phandle, hhandle)$value
 
-        placeholder <- NULL
         if (h5AttributeExists(phandle, "missing-value-placeholder")) {
             placeholder <- local({
                 mhandle <- h5OpenAttribute(phandle, "missing-value-placeholder")
                 on.exit(h5CloseAttribute(mhandle))
                 h5ReadAttribute(mhandle)$value
             })
+            contents[contents == placeholder] <- NA_character_
         }
 
-        contents <- h5ReadVlsArray(phandle, hhandle, missing.placeholder=placeholder)
-        contents$value
+        contents
 
     } else {
         stop("unsupported type '", type, "' for a HDF5 group in column ", expected)
@@ -142,7 +142,14 @@ readDataFrame <- function(path, metadata, ...) {
     on.exit(h5CloseDataSet(colhandle), add=TRUE, after=FALSE)
     contents <- h5ReadDataSet(colhandle)$value
 
-    missing.placeholder <- .load_missing_placeholder(colhandle)
+    missing.placeholder <- NULL
+    if (h5AttributeExists(colhandle, "missing-value-placeholder")) {
+        missing.placeholder <- local({
+            mhandle <- h5OpenAttribute(colhandle, "missing-value-placeholder")
+            on.exit(h5CloseAttribute(mhandle))
+            h5ReadAttribute(mhandle)$value
+        })
+    }
 
     type <- local({
         thandle <- h5OpenAttribute(colhandle, "type")
@@ -157,17 +164,14 @@ readDataFrame <- function(path, metadata, ...) {
     } else if (type == "number") {
         .cast_vector_to_number(contents, missing.placeholder)
     } else if (type == "string") {
-        if (!is.null(missing.placeholder)) {
-            contents[contents == missing.placeholder] <- NA
-        }
+        format <- NULL
         if (h5AttributeExists(colhandle, "format")) {
             format <- local({
                 ahandle <- h5OpenAttribute(colhandle, "format")
                 on.exit(h5CloseAttribute(ahandle))
                 h5ReadAttribute(ahandle)$value
             })
-            contents <- .format_string_vector(contents, format)
         }
-        contents
+        .cast_vector_to_string(contents, missing.placeholder, format)
     }
 }

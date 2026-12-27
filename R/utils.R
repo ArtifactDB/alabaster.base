@@ -1,45 +1,3 @@
-.sanitize_date <- function(x) {
-    format(x, "%Y-%m-%d")
-}
-
-.is_datetime <- function(x) {
-    is(x, "POSIXct") || is(x, "POSIXlt") || is.Rfc3339(x)
-}
-
-.sanitize_datetime <- function(x) {
-    sub("([0-9]{2})$", ":\\1", strftime(x, "%Y-%m-%dT%H:%M:%S%z"))
-}
-
-.load_missing_placeholder <- function(handle) {
-    if (h5AttributeExists(handle, "missing-value-placeholder")) {
-        ahandle <- h5OpenAttribute(handle, "missing-value-placeholder")
-        on.exit(h5CloseAttribute(ahandle))
-        h5ReadAttribute(handle)$value
-    } else {
-        NULL
-    }
-}
-
-.load_string_format <- function(handle) {
-    if (h5AttributeExists(handle, "format")) {
-        ahandle <- h5OpenAttribute(handle, "format")
-        on.exit(h5CloseAttribute(ahandle))
-        h5ReadAttribute(handle)$value
-    } else {
-        NULL
-    }
-}
-
-.format_string_vector <- function(contents, string.format) {
-    if (string.format == "date") {
-        as.Date(contents)
-    } else if (format == "date-time") {
-        as.Rfc3339(contents)
-    } else {
-        contents
-    }
-}
-
 .prepare_vector_for_writing_number <- function(x) {
     contains.na.or.nan <- is.na(x)
     contains.nan <- is.nan(x)
@@ -103,6 +61,21 @@
     list(x = x, placeholder = placeholder)
 }
 
+######################################
+######################################
+
+.is_datetime <- function(x) {
+    is(x, "POSIXct") || is(x, "POSIXlt") || is.Rfc3339(x)
+}
+
+.sanitize_date <- function(x) {
+    format(x, "%Y-%m-%d")
+}
+
+.sanitize_datetime <- function(x) {
+    sub("([0-9]{2})$", ":\\1", strftime(x, "%Y-%m-%dT%H:%M:%S%z"))
+}
+
 .prepare_vector_for_writing_string <- function(x) {
     x <- enc2utf8(x) # avoid weird encodings.
     placeholder <- NULL
@@ -115,6 +88,39 @@
     }
     list(x = x, placeholder = placeholder)
 }
+
+.prepare_vector_for_writing_version <- function(x) {
+    san <- as.character(x)
+    placeholder <- NULL
+    if (anyNA(x)) {
+        placeholder <- "NA"
+        san[is.na(x)] <- "NA"
+    }
+    list(x = san, placeholder = placeholder)
+}
+
+.prepare_vector_for_writing_date <- function(x) {
+    san <- .sanitize_date(x)
+    placeholder <- NULL
+    if (anyNA(x)) {
+        placeholder <- "NA"
+        san[is.na(x)] <- "NA"
+    }
+    list(x = san, placeholder = placeholder)
+}
+
+.prepare_vector_for_writing_datetime <- function(x) {
+    san <- .sanitize_datetime(x)
+    placeholder <- NULL
+    if (anyNA(x)) {
+        placeholder <- "NA"
+        san[is.na(x)] <- "NA"
+    }
+    list(x = san, placeholder = placeholder)
+}
+
+######################################
+######################################
 
 .cast_vector_to_boolean <- function(contents, missing.placeholder) {
     if (!is.null(missing.placeholder)) {
@@ -177,4 +183,20 @@
         }
     }
     as.double(contents)
+}
+
+.cast_vector_to_string <- function(contents, missing.placeholder, format) {
+    if (!is.null(missing.placeholder)) {
+        contents[contents == missing.placeholder] <- NA
+    }
+    if (!is.null(format)) {
+        if (string.format == "date") {
+            contents <- as.Date(contents)
+        } else if (format == "date-time") {
+            contents <- as.Rfc3339(contents)
+        } else if (format != "none") {
+            stop("unknown format '", format , "'")
+        }
+    }
+    contents
 }

@@ -4,8 +4,6 @@
 #'
 #' @param pointers Handle to the pointers dataset, typically created by \code{\link{h5OpenDataSet}}.
 #' @param heap Handle to the heap dataset, typically created by \code{\link{h5OpenDataSet}}.
-#' @param missing.placeholder String specifying the placeholder for missing values.
-#' If \code{NULL}, no missing values are assumed to be present.
 #'
 #' @return List containing:
 #' \itemize{
@@ -31,6 +29,6 @@
 #' h5CloseGroup(ghandle)
 #' h5CloseFile(fhandle)
 #' @export
-h5ReadVlsArray <- function(pointers, heap, missing.placeholder = NULL) {
-    h5_read_vls_array(pointers, heap, buffer_size=1e6, placeholder=missing.placeholder)
+h5ReadVlsArray <- function(pointers, heap) {
+    h5_read_vls_array(pointers, heap, buffer_size=1e6)
 }

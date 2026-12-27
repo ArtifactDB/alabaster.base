@@ -39,33 +39,43 @@ readAtomicVector <- function(path, metadata, ...) {
     if (expected.type == "vls") {
         phandle <- h5OpenDataSet(ghandle, "pointers")
         on.exit(h5CloseDataSet(phandle), add=TRUE, after=FALSE)
-
         hhandle <- h5OpenDataSet(ghandle, "heap")
         on.exit(h5CloseDataSet(hhandle), add=TRUE, after=FALSE)
+        contents <- h5ReadVlsArray(phandle, hhandle)$value
 
-        missing.placeholder <- .load_missing_placeholder(phandle)
-        contents <- h5ReadVlsArray(phandle, hhandle, missing.placeholder = missing.placeholder)
-        contents <- as.vector(contents$value)
+        if (h5AttributeExists(ghandle, "missing-value-placeholder")) {
+            placeholder <- local({
+                mhandle <- h5OpenAttribute(ghandle, "missing-value-placeholder")
+                on.exit(h5CloseAttribute(mhandle))
+                h5ReadAttribute(mhandle)$value
+            })
+            contents[contents == placeholder] <- NA_character_
+        }
 
     } else {
         vhandle <- h5OpenDataSet(ghandle, "values")
         on.exit(h5CloseDataSet(vhandle), add=TRUE, after=FALSE)
         contents <- h5ReadDataSet(vhandle)$value
-        missing.placeholder <- .load_missing_placeholder(vhandle)
+
+        missing.placeholder <- NULL
+        if (h5AttributeExists(vhandle, "missing-value-placeholder")) {
+            missing.placeholder <- local({
+                mhandle <- h5OpenAttribute(ghandle, "missing-value-placeholder")
+                on.exit(h5CloseAttribute(mhandle))
+                h5ReadAttribute(mhandle)$value
+            })
+        }
 
         if (expected.type == "string") {
-            if (!is.null(missing.placeholder)) {
-                contents[contents == missing.placeholder] <- NA
-            }
+            format <- NULL
             if (h5AttributeExists(ghandle, "format")) {
                 format <- local({
                     ahandle <- h5OpenAttribute(ghandle, "format")
                     on.exit(h5CloseAttribute(ahandle))
                     h5ReadAttribute(ahandle)$value
                 })
-                contents <- .format_string_vector(contents, format)
             }
-
+            contents <- .cast_vector_to_string(contents, missing.placeholder=missing.placeholder, format=format)
         } else if (expected.type == "integer") {
             contents <- .cast_vector_to_integer(contents, missing.placeholder=missing.placeholder)
         } else if (expected.type == "boolean") {

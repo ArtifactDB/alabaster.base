@@ -190,43 +190,38 @@ setOldClass(c("package_version", "numeric_version"))
 
 #' @export
 #' @rdname saveAtomicVector
-setMethod("saveObject", "numeric_version", function(x, path, ...) {
-    x <- as.character(x)
-    placeholder <- NULL
-    if (anyNA(x)) {
-        placeholder <- "NA"
-    }
-    .save_string_vector(x, path, ...)
+setMethod("saveObject", "numeric_version", function(x, path, character.vls = FALSE, ...) {
+    transformed <- .prepare_vector_for_writing_version(x)
+    .save_string_vector(
+        transformed$x,
+        path,
+        format = NULL,
+        placeholder = transformed$placeholder,
+        character.vls = character.vls,
+        ...
+    )
 })
 
 #' @export
 #' @rdname saveAtomicVector
 setMethod("saveObject", "Date", function(x, path, character.vls = FALSE, ...) {
-    x <- .sanitize_date(x)
-    placeholder <- NULL
-    if (anyNA(x)) {
-        placeholder <- "NA"
-    }
+    transformed <- .prepare_vector_for_writing_date(x)
     .save_string_vector(
-        x,
+        transformed$x,
         path,
         format = "date",
-        placeholder = placeholder,
+        placeholder = transformed$placeholder,
         character.vls = character.vls
     )
 })
 
 .save_date_time_vector <- function(x, path, character.vls = FALSE, ...) {
-    x <- .sanitize_datetime(x)
-    placeholder <- NULL
-    if (anyNA(x)) {
-        placeholder <- "NA"
-    }
+    transformed <- .prepare_vector_for_writing_datetime(x)
     .save_string_vector(
-        x,
+        transformed$x,
         path,
         format = "date-time",
-        placeholder = placeholder,
+        placeholder = transformed$placeholder,
         character.vls = character.vls
     )
 }

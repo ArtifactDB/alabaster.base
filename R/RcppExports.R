@@ -101,8 +101,8 @@ h5_read_dataset <- function(dptr, test_read_full, mock_chunk_size) {
     .Call(`_alabaster_base_h5_read_dataset`, dptr, test_read_full, mock_chunk_size)
 }
 
-h5_read_vls_array <- function(pptr, hptr, buffer_size, placeholder) {
-    .Call(`_alabaster_base_h5_read_vls_array`, pptr, hptr, buffer_size, placeholder)
+h5_read_vls_array <- function(pptr, hptr, buffer_size) {
+    .Call(`_alabaster_base_h5_read_vls_array`, pptr, hptr, buffer_size)
 }
 
 h5_write_attribute <- function(aptr, vec) {

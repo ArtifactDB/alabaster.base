@@ -210,36 +210,28 @@ saveBaseListFormat <- (function() {
 .h5_save_uzuki_stringlike_vector <- function(x, handle, sltype, list.character.vls) {
     .h5_save_uzuki_object(handle, "vector")
 
-    x <- .sanitize_stringlike(x, sltype)
-    transformed <- .prepare_vector_for_writing_number(x)
+    transformed <- switch(sltype,
+        string = .prepare_vector_for_writing_string(x),
+        version = .prepare_vector_for_writing_version(x),
+        date = .prepare_vector_for_writing_date(x),
+        `date-time` = .prepare_vector_for_writing_datetime(x),
+        stop("unknown string-like type '", sltype, "'")
+    )
     x <- transformed$x
     missing.placeholder <- transformed$missing.placeholder
     scalarize <- length(x) == 1L && !is(x, "AsIs")
 
+    already.saved <- FALSE
     if (sltype == "string") {
         if (!isFALSE(list.character.vls)) {
             if (is.null(list.character.vls)) {
-                list.character.vls <- FALSE # h5UseVls(x) # TODO FIX.
+                list.character.vls <- h5UseVls(x)
             }
             if (list.character.vls) {
                 .h5_save_uzuki_type(handle, "vls")
                 dhandle <- h5WriteVlsArray(handle, "data", "heap", x, scalar=scalarize, return.pointers = TRUE)$pointers
                 on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
-
-                if (!is.null(missing.placeholder)) {
-                    ahandle <- h5CreateAttribute(dhandle, "missing-placeholder-name", h5CreateStringTypeFromVector(missing.placeholder), NULL)
-                    on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
-                    h5WriteAttribute(ahandle, missing.placeholder)
-                }
-
-                nn <- names(x)
-                if (!is.null(nn)) {
-                    nhandle <- h5CreateDataSet(handle, "names", h5CreateStringTypeFromVector(nn), length(nn))
-                    on.exit(h5CloseDataSet(nhandle))
-                    h5WriteDataSet(nhandle, nn)
-                }
-
-                return(NULL)
+                already.saved <- TRUE
             }
         }
     } else {
@@ -248,15 +240,16 @@ saveBaseListFormat <- (function() {
         h5WriteDataSet(fhandle, sltype)
     }
 
-    .h5_save_uzuki_type(handle, "string")
-
-    xlen <- if (scalarize) NULL else length(x)
-    dhandle <- h5CreateDataSet(handle, "data", h5CreateStringTypeFromVector(x), xlen)
-    on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
-    h5WriteDataSet(dhandle, x)
+    if (!already.saved) {
+        .h5_save_uzuki_type(handle, "string")
+        xlen <- if (scalarize) NULL else length(x)
+        dhandle <- h5CreateDataSet(handle, "data", h5CreateStringTypeFromVector(x), xlen)
+        on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
+        h5WriteDataSet(dhandle, x)
+    }
 
     if (!is.null(missing.placeholder)) {
-        ahandle <- h5CreateAttribute(dhandle, "missing-placeholder-name", h5CreateStringTypeFromVector(missing.placeholder), NULL)
+        ahandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", h5CreateStringTypeFromVector(missing.placeholder), NULL)
         on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
         h5WriteAttribute(ahandle, missing.placeholder)
     }
@@ -306,7 +299,7 @@ saveBaseListFormat <- (function() {
     h5WriteDataSet(dhandle, x)
 
     if (!is.null(missing.placeholder)) {
-        ahandle <- h5CreateAttribute(dhandle, "missing-placeholder-name", dtype, NULL)
+        ahandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", dtype, NULL)
         on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
         h5WriteAttribute(ahandle, missing.placeholder)
     }
@@ -380,16 +373,6 @@ saveBaseListFormat <- (function() {
     return(NULL)
 }
 
-.sanitize_stringlike <- function(x, type) {
-    if (type == "date-time") {
-        .sanitize_datetime(x)
-    } else if (type == "date") {
-        .sanitize_date(x)
-    } else {
-        as.character(x)
-    }
-}
-
 .check_ok_list_names <- function(nn) {
     empty <- nn == ""
     if (any(empty)) {
@@ -446,9 +429,13 @@ saveBaseListFormat <- (function() {
             return(formatted)
 
         } else if (!is.null(sltype)) {
-            formatted <- list(
-                type="string",
-                values=.sanitize_stringlike(x, sltype)
+            formatted <- list(type="string")
+            formatted$values <- switch(sltype,
+                string = x, 
+                version = as.character(x),
+                date = .sanitize_date(x),
+                `date-time` = .sanitize_datetime(x),
+                stop("unknown string-like type '", sltype, "'")
             )
             if (length(x) == 1L && is(x, "AsIs")) {
                 formatted$values <- I(formatted$values)

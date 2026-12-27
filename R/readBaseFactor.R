@@ -61,7 +61,16 @@ readBaseFactor <- function(path, metadata, ...) {
     chandle <- h5OpenDataSet(handle, name)
     on.exit(h5CloseDataSet(chandle), add=TRUE, after=FALSE)
     codes <- h5ReadDataSet(chandle)$value
-    missing.placeholder <- .load_missing_placeholder(chandle)
+
+    missing.placeholder <- NULL
+    if (h5AttributeExists(chandle, "missing-value-placeholder")) {
+        missing.placeholder <- local({
+            mhandle <- h5OpenAttribute(chandle, "missing-value-placeholder")
+            on.exit(h5CloseAttribute(mhandle))
+            h5ReadAttribute(mhandle)$value
+        })
+    }
+
     codes <- .cast_vector_to_integer(codes, missing.placeholder)
     codes + 1L
 }

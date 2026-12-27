@@ -290,15 +290,14 @@ BEGIN_RCPP
 END_RCPP
 }
 // h5_read_vls_array
-Rcpp::List h5_read_vls_array(Rcpp::RObject pptr, Rcpp::RObject hptr, std::size_t buffer_size, Rcpp::Nullable<Rcpp::CharacterVector> placeholder);
-RcppExport SEXP _alabaster_base_h5_read_vls_array(SEXP pptrSEXP, SEXP hptrSEXP, SEXP buffer_sizeSEXP, SEXP placeholderSEXP) {
+Rcpp::List h5_read_vls_array(Rcpp::RObject pptr, Rcpp::RObject hptr, std::size_t buffer_size);
+RcppExport SEXP _alabaster_base_h5_read_vls_array(SEXP pptrSEXP, SEXP hptrSEXP, SEXP buffer_sizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::RObject >::type pptr(pptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::RObject >::type hptr(hptrSEXP);
     Rcpp::traits::input_parameter< std::size_t >::type buffer_size(buffer_sizeSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::CharacterVector> >::type placeholder(placeholderSEXP);
-    rcpp_result_gen = Rcpp::wrap(h5_read_vls_array(pptr, hptr, buffer_size, placeholder));
+    rcpp_result_gen = Rcpp::wrap(h5_read_vls_array(pptr, hptr, buffer_size));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -545,7 +544,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_alabaster_base_h5_close_group", (DL_FUNC) &_alabaster_base_h5_close_group, 1},
     {"_alabaster_base_h5_read_attribute", (DL_FUNC) &_alabaster_base_h5_read_attribute, 1},
     {"_alabaster_base_h5_read_dataset", (DL_FUNC) &_alabaster_base_h5_read_dataset, 3},
-    {"_alabaster_base_h5_read_vls_array", (DL_FUNC) &_alabaster_base_h5_read_vls_array, 4},
+    {"_alabaster_base_h5_read_vls_array", (DL_FUNC) &_alabaster_base_h5_read_vls_array, 3},
     {"_alabaster_base_h5_write_attribute", (DL_FUNC) &_alabaster_base_h5_write_attribute, 2},
     {"_alabaster_base_h5_write_dataset", (DL_FUNC) &_alabaster_base_h5_write_dataset, 4},
     {"_alabaster_base_h5_use_vls", (DL_FUNC) &_alabaster_base_h5_use_vls, 1},
