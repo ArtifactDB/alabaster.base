@@ -131,6 +131,28 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// h5_delete_dataset_attribute
+SEXP h5_delete_dataset_attribute(Rcpp::RObject dptr, std::string aname);
+RcppExport SEXP _alabaster_base_h5_delete_dataset_attribute(SEXP dptrSEXP, SEXP anameSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::RObject >::type dptr(dptrSEXP);
+    Rcpp::traits::input_parameter< std::string >::type aname(anameSEXP);
+    rcpp_result_gen = Rcpp::wrap(h5_delete_dataset_attribute(dptr, aname));
+    return rcpp_result_gen;
+END_RCPP
+}
+// h5_delete_group_attribute
+SEXP h5_delete_group_attribute(Rcpp::RObject gptr, std::string aname);
+RcppExport SEXP _alabaster_base_h5_delete_group_attribute(SEXP gptrSEXP, SEXP anameSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::RObject >::type gptr(gptrSEXP);
+    Rcpp::traits::input_parameter< std::string >::type aname(anameSEXP);
+    rcpp_result_gen = Rcpp::wrap(h5_delete_group_attribute(gptr, aname));
+    return rcpp_result_gen;
+END_RCPP
+}
 // h5_list_group_attributes
 Rcpp::StringVector h5_list_group_attributes(Rcpp::RObject gptr);
 RcppExport SEXP _alabaster_base_h5_list_group_attributes(SEXP gptrSEXP) {
@@ -529,6 +551,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_alabaster_base_h5_create_dataset", (DL_FUNC) &_alabaster_base_h5_create_dataset, 7},
     {"_alabaster_base_h5_create_file", (DL_FUNC) &_alabaster_base_h5_create_file, 1},
     {"_alabaster_base_h5_create_group", (DL_FUNC) &_alabaster_base_h5_create_group, 2},
+    {"_alabaster_base_h5_delete_dataset_attribute", (DL_FUNC) &_alabaster_base_h5_delete_dataset_attribute, 2},
+    {"_alabaster_base_h5_delete_group_attribute", (DL_FUNC) &_alabaster_base_h5_delete_group_attribute, 2},
     {"_alabaster_base_h5_list_group_attributes", (DL_FUNC) &_alabaster_base_h5_list_group_attributes, 1},
     {"_alabaster_base_h5_list_dataset_attributes", (DL_FUNC) &_alabaster_base_h5_list_dataset_attributes, 1},
     {"_alabaster_base_h5_list_children", (DL_FUNC) &_alabaster_base_h5_list_children, 1},

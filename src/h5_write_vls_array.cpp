@@ -23,16 +23,6 @@ bool h5_use_vls(Rcpp::CharacterVector x) {
     return max * x.size() > sum + 2 * sizeof(uint64_t) * x.size();
 }
 
-H5::DSetCreatPropList initialize_creat_prop_list(const std::vector<hsize_t>& chunks, int compress) {
-    if (compress == 0) {
-        return H5::DSetCreatPropList::DEFAULT;
-    } else {
-        H5::DSetCreatPropList cplist;
-        H5Pset_obj_track_times(cplist.getId(), 0); // hm, don't know the C++ version of this.
-        return cplist;
-    }
-}
-
 //[[Rcpp::export(rng=false)]]
 Rcpp::List h5_write_vls_array(
     Rcpp::RObject gptr,
@@ -56,7 +46,7 @@ Rcpp::List h5_write_vls_array(
     H5::DataSet phandle;
     {
         auto pdtype = ritsuko::hdf5::vls::define_pointer_datatype<uint64_t, uint64_t>();
-        H5::DSetCreatPropList pcplist(H5::DSetCreatPropList::DEFAULT);
+        H5::DSetCreatPropList pcplist;
         H5Pset_obj_track_times(pcplist.getId(), false);
         pcplist.setFillTime(H5D_FILL_TIME_NEVER);
 

@@ -41,6 +41,14 @@ h5_create_group <- function(gptr, gname) {
     .Call(`_alabaster_base_h5_create_group`, gptr, gname)
 }
 
+h5_delete_dataset_attribute <- function(dptr, aname) {
+    .Call(`_alabaster_base_h5_delete_dataset_attribute`, dptr, aname)
+}
+
+h5_delete_group_attribute <- function(gptr, aname) {
+    .Call(`_alabaster_base_h5_delete_group_attribute`, gptr, aname)
+}
+
 h5_list_group_attributes <- function(gptr) {
     .Call(`_alabaster_base_h5_list_group_attributes`, gptr)
 }
