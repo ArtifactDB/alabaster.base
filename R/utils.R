@@ -18,10 +18,10 @@
 
             # Break glass in case of failure.
             if (is.null(placeholder)) {
-                y <- sort(x)
-                for (i in seq_along(length(y) - 1)) {
-                    current <- sorted[i]
-                    future <- sorted[i + 1]
+                xsorted <- sort(x)
+                for (i in seq_along(length(xsorted) - 1)) {
+                    current <- xsorted[i]
+                    future <- xsorted[i + 1]
                     candidate <- current + (future - current) / 2
                     if (candidate != current && candidate != future) {
                         placeholder <- candidate

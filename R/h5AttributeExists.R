@@ -23,7 +23,7 @@
 #' h5CreateAttribute(
 #'     ghandle,
 #'     "whee",
-#'     type = h5CreateStringType(length = 10)
+#'     type = h5CreateStringType(length = 10),
 #'     dims = NULL
 #' )
 #'

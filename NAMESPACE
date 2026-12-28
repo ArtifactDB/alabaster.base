@@ -78,7 +78,6 @@ export(validateDirectory)
 export(validateObject)
 exportMethods(saveObject)
 import(methods)
-import(rhdf5)
 importFrom(Rcpp,sourceCpp)
 importFrom(S4Vectors,
   "mcols<-",
@@ -92,20 +91,6 @@ importFrom(S4Vectors,
 importFrom(jsonlite,
   fromJSON,
   toJSON
-)
-importFrom(rhdf5,
-  H5Aclose,
-  H5Acreate,
-  H5Awrite,
-  H5Dclose,
-  H5Dopen,
-  H5Fclose,
-  H5Fopen,
-  H5Gclose,
-  H5Gopen,
-  h5createFile,
-  h5createGroup,
-  h5write
 )
 importFrom(utils,
   head,

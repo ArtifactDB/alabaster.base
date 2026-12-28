@@ -4,15 +4,12 @@
 \alias{h5ReadVlsArray}
 \title{Reading compressed VLS}
 \usage{
-h5ReadVlsArray(pointers, heap, missing.placeholder = NULL)
+h5ReadVlsArray(pointers, heap)
 }
 \arguments{
 \item{pointers}{Handle to the pointers dataset, typically created by \code{\link{h5OpenDataSet}}.}
 
 \item{heap}{Handle to the heap dataset, typically created by \code{\link{h5OpenDataSet}}.}
-
-\item{missing.placeholder}{String specifying the placeholder for missing values.
-If \code{NULL}, no missing values are assumed to be present.}
 }
 \value{
 List containing:

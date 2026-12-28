@@ -5,6 +5,7 @@
 #' @param path String containing the path to an existing HDF5 file.
 #' @param read.only Boolean indicating whether to open the file in read-only mode.
 #' If \code{FALSE}, the file is opened in read-write mode.
+#' @param handle External pointer to a HDF5 file, as returned by \code{h5OpenFile} or \code{\link{h5CreateFile}}.
 #'
 #' @return For \code{h5OpenFile}, an external pointer to a HDF5 group representing the file contents. 
 #'

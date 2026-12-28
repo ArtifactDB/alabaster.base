@@ -75,7 +75,6 @@ setMethod("saveObject", "data.frame", function(x, path, DataFrame.character.vls=
     saveObjectFile(path, "data_frame", list(data_frame=list(version="1.0")))
 })
 
-#' @importFrom rhdf5 h5write h5createGroup h5createFile H5Gopen H5Gclose H5Acreate H5Aclose H5Awrite H5Fopen H5Fclose H5Dopen H5Dclose
 .write_df_hdf5 <- function(x, path, row.names, DataFrame.character.vls, ...) {
     subpath <- "basic_columns.h5"
     ofile <- paste0(path, "/", subpath)

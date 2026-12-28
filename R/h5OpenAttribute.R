@@ -36,7 +36,7 @@
 #' h5CloseGroup(ghandle)
 #' h5CloseGroup(fhandle)
 #'
-#' fhandle <- h5OpenFile(handle)
+#' fhandle <- h5OpenFile(tmp)
 #' ghandle <- h5OpenGroup(fhandle, "foo")
 #' ahandle <- h5OpenAttribute(ghandle, "bar")
 #' h5CloseAttribute(ahandle)

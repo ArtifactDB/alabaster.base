@@ -12,7 +12,7 @@ h5CreateDataSet(handle, name, type, dims, compress = 6, chunk.dims = NULL)
 \item{name}{String containing the name of the DataSet.}
 
 \item{type}{List specifying the HDF5 type of the new DataSet,
-see \code{\link{createStringType}} and related functions.}
+see \code{\link{h5CreateStringType}} and related functions.}
 
 \item{dims}{Numeric vector of dimension extents.
 An empty vector or \code{NULL} indicates that the new attribute is a scalar.}
@@ -40,9 +40,9 @@ When saving an R array \code{value} with 2 or more dimensions, callers should ei
 tmp <- tempfile(fileext = ".h5")
 fhandle <- h5CreateFile(tmp)
 h5CreateDataSet(
-    ghandle,
+    fhandle,
     "bar",
-    type = createIntegerType(bits = 32, sign = TRUE),
+    type = h5CreateIntegerType(bits = 32, sign = TRUE),
     dims = c(10, 20, 5) 
 )
 h5CloseGroup(fhandle)

@@ -20,7 +20,7 @@
 
 \S4method{saveObject}{character}(x, path, character.vls = FALSE, ...)
 
-\S4method{saveObject}{numeric_version}(x, path, ...)
+\S4method{saveObject}{numeric_version}(x, path, character.vls = FALSE, ...)
 
 \S4method{saveObject}{Date}(x, path, character.vls = FALSE, ...)
 

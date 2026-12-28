@@ -23,11 +23,9 @@
 #' h5CreateStringType(10)
 #' h5CreateIntegerType(8, TRUE)
 #' h5CreateFloatType(64)
-#'
-#' h5CreateStringTypeFromVector(LETTERS)
-#' h5CreateStringTypeFromVector(c("Foo", "bar", "a😂sdasdAS"))
+#' h5CreateStringTypeFromVector(c("Foo", "bar", "asdasdAS"))
 #' 
-#' @name createType
+#' @name h5CreateType
 #' @export
 h5CreateStringType <- function(length = NULL, encoding = c("UTF-8", "ASCII")) {
     if (is.null(length)) {
@@ -39,21 +37,21 @@ h5CreateStringType <- function(length = NULL, encoding = c("UTF-8", "ASCII")) {
 }
 
 #' @export
-#' @rdname createType
+#' @rdname h5CreateType
 h5CreateIntegerType <- function(bits = 32L, sign = TRUE) {
     stopifnot(bits %in% c(8L, 16L, 32L, 64L))
     list(type = "integer", bits = as.integer(bits), sign = as.logical(sign))
 }
 
 #' @export
-#' @rdname createType
+#' @rdname h5CreateType
 h5CreateFloatType <- function(bits = 64L) {
     stopifnot(bits %in% c(32L, 64L))
     list(type = "float", bits = as.integer(bits))
 }
 
 #' @export
-#' @rdname createType
+#' @rdname h5CreateType
 h5CreateStringTypeFromVector <- function(x, variable = FALSE) {
     enc <- Encoding(x)
     if (any(enc == "UTF-8")) {

@@ -12,7 +12,7 @@ h5CreateAttribute(handle, name, type, dims)
 \item{name}{String containing the name of the Attribute.}
 
 \item{type}{List specifying the HDF5 type of the new Attribute,
-see \code{\link{createStringType}} and related functions.}
+see \code{\link{h5CreateStringType}} and related functions.}
 
 \item{dims}{Numeric vector of dimension extents.
 An empty vector or \code{NULL} indicates that the new Attribute is a scalar.}

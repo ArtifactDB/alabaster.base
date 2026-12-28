@@ -41,7 +41,7 @@ dhandle <- h5CreateDataSet(
 h5CloseDataSet(dhandle)
 h5CloseGroup(fhandle)
 
-fhandle <- h5OpenFile(handle)
+fhandle <- h5OpenFile(tmp)
 dhandle <- h5OpenDataSet(fhandle, "bar")
 h5ReadDataSet(dhandle)
 h5CloseDataSet(dhandle)

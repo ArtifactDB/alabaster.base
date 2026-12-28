@@ -6,7 +6,7 @@
 #' This should not contain any missing values.
 #' @param handle External pointer to a HDF5 Group with write permissions.
 #' @param pointers.name String containing the name of the pointer dataset to be created inside the \code{handle} group.
-#' @param pointers.name String containing the name of the heap dataset to be created inside the \code{handle} group.
+#' @param heap.name String containing the name of the heap dataset to be created inside the \code{handle} group.
 #' @param compress Integer specifying the DEFLATE compression level for the pointer dataset.
 #' Larger values increase compression efficiency at the cost of extra compute.
 #' If set to zero, no compression is performed.

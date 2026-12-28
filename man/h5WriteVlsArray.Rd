@@ -22,7 +22,9 @@ h5UseVls(x)
 \arguments{
 \item{handle}{External pointer to a HDF5 Group with write permissions.}
 
-\item{pointers.name}{String containing the name of the heap dataset to be created inside the \code{handle} group.}
+\item{pointers.name}{String containing the name of the pointer dataset to be created inside the \code{handle} group.}
+
+\item{heap.name}{String containing the name of the heap dataset to be created inside the \code{handle} group.}
 
 \item{x}{Character vector or array.
 This should not contain any missing values.}

@@ -5,7 +5,7 @@
 #' @param handle External pointer to a HDF5 Group or DataSet.
 #' @param name String containing the name of the Attribute.
 #' @param type List specifying the HDF5 type of the new Attribute,
-#' see \code{\link{createStringType}} and related functions.
+#' see \code{\link{h5CreateStringType}} and related functions.
 #' @param dims Numeric vector of dimension extents.
 #' An empty vector or \code{NULL} indicates that the new Attribute is a scalar.
 #'

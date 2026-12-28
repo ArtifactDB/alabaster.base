@@ -15,13 +15,15 @@
 #' h5CreateAttribute(
 #'     ghandle,
 #'     "bar",
-#'     type = h5CreateIntegerType(bits=32, sign=TRUE)
+#'     type = h5CreateIntegerType(bits=32, sign=TRUE),
+#'     NULL
 #' )
 #'
 #' h5CreateAttribute(
 #'     ghandle,
 #'     "whee",
-#'     type = h5CreateStringType(length=10)
+#'     type = h5CreateStringType(length=10),
+#'     c(5, 2)
 #' )
 #'
 #' h5ListAttributes(ghandle)

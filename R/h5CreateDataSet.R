@@ -5,7 +5,7 @@
 #' @param handle External pointer to a HDF5 Group with write permissions. 
 #' @param name String containing the name of the DataSet.
 #' @param type List specifying the HDF5 type of the new DataSet,
-#' see \code{\link{createStringType}} and related functions.
+#' see \code{\link{h5CreateStringType}} and related functions.
 #' @param dims Numeric vector of dimension extents.
 #' An empty vector or \code{NULL} indicates that the new attribute is a scalar.
 #' @param compress Integer specifying the DEFLATE compression level.
@@ -28,9 +28,9 @@
 #' tmp <- tempfile(fileext = ".h5")
 #' fhandle <- h5CreateFile(tmp)
 #' h5CreateDataSet(
-#'     ghandle,
+#'     fhandle,
 #'     "bar",
-#'     type = createIntegerType(bits = 32, sign = TRUE),
+#'     type = h5CreateIntegerType(bits = 32, sign = TRUE),
 #'     dims = c(10, 20, 5) 
 #' )
 #' h5CloseGroup(fhandle)
