@@ -43,9 +43,9 @@ readAtomicVector <- function(path, metadata, ...) {
         on.exit(h5CloseDataSet(hhandle), add=TRUE, after=FALSE)
         contents <- h5ReadVlsArray(phandle, hhandle)$value
 
-        if (h5AttributeExists(ghandle, "missing-value-placeholder")) {
+        if (h5AttributeExists(phandle, "missing-value-placeholder")) {
             placeholder <- local({
-                mhandle <- h5OpenAttribute(ghandle, "missing-value-placeholder")
+                mhandle <- h5OpenAttribute(phandle, "missing-value-placeholder")
                 on.exit(h5CloseAttribute(mhandle))
                 h5ReadAttribute(mhandle)$value
             })

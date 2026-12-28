@@ -43,7 +43,7 @@ NULL
 
     if (!is.null(transformed$placeholder)) {
         local({
-            ahandle <- h5CreateAttribute(dhandle, missingPlaceholderName, dtype, NULL)
+            ahandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", dtype, NULL)
             on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
             h5WriteAttribute(ahandle, transformed$placeholder)
         })
@@ -116,20 +116,20 @@ setMethod("saveObject", "numeric", function(x, path, ...) {
     on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
 
     type.name <- "string"
-
+    dhandle <- NULL
     if (is.null(format) && !isFALSE(character.vls)) {
         if (is.null(character.vls)) {
-            character.vls <- h5UseVls(current)
+            character.vls <- h5UseVls(x)
         }
         if (character.vls) {
             handles <- h5WriteVlsArray(ghandle, "pointers", "heap", x, return.pointers = TRUE)
             on.exit(h5CloseDataSet(handles$pointers), add = TRUE, after = FALSE)
             type.name <- "vls"
-            missing.attr.handle <- handles$pointers
+            dhandle <- handles$pointers
         }
     }
 
-    if (type.name == "string") {
+    if (is.null(dhandle)) {
         dhandle <- h5CreateDataSet(ghandle, "values", h5CreateStringTypeFromVector(x), length(x))
         on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
         h5WriteDataSet(dhandle, x)
@@ -138,7 +138,7 @@ setMethod("saveObject", "numeric", function(x, path, ...) {
 
     if (!is.null(placeholder)) {
         local({
-            ahandle <- h5CreateAttribute(dhandle, missingPlaceholderName, h5CreateStringTypeFromVector(placeholder), NULL)
+            ahandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", h5CreateStringTypeFromVector(placeholder), NULL)
             on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
             h5WriteAttribute(ahandle, placeholder)
         })

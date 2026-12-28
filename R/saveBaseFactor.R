@@ -75,7 +75,7 @@ setMethod("saveObject", "factor", function(x, path, ...) {
 
     if (!is.null(missing.placeholder)) {
         local({
-            ahandle <- h5CreateAttribute(dhandle, missingPlaceholderName, dtype, NULL)
+            ahandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", dtype, NULL)
             on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
             h5WriteAttribute(ahandle, missing.placeholder)
         })
@@ -86,7 +86,7 @@ setMethod("saveObject", "factor", function(x, path, ...) {
         local({
             nhandle <- h5CreateDataSet(ghandle, "names", h5CreateStringTypeFromVector(nms), length(nms))
             on.exit(h5CloseDataSet(nhandle), add=TRUE, after=FALSE)
-            h5WriteDatSet(nhandle, nms)
+            h5WriteDataSet(nhandle, nms)
         })
     }
 }

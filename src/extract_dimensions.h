@@ -51,7 +51,6 @@ inline Integer_ dimprod(const std::vector<hsize_t>& dims) {
 
 inline std::vector<hsize_t> extract_chunk_dimensions(const H5::DSetCreatPropList& dcpl, const std::vector<hsize_t>& dims, const hsize_t mock_chunk_size) {
     const auto ndims = dims.size();
-    assert(ndims > 0);
     auto chunkdims = sanisizer::create<std::vector<hsize_t> >(ndims, 1);
     if (dcpl.getLayout() == H5D_CHUNKED) {
         dcpl.getChunk(ndims, chunkdims.data());
@@ -64,7 +63,6 @@ inline std::vector<hsize_t> extract_chunk_dimensions(const H5::DSetCreatPropList
                 break;
             }
             chunkdims[d] = dims[d];
-            assert(dims[d] > 0);
             remaining /= dims[d];
             if (d == 0) {
                 break;

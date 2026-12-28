@@ -65,7 +65,13 @@ setMethod("saveObject", "data.frame", function(x, path, DataFrame.character.vls=
     if (is.integer(rn)) {
         rn <- NULL
     }
-    .write_df_hdf5(x, path, row.names=rn, DataFrame.character.vls=DataFrame.character.vls, ...)
+    .write_df_hdf5(
+        x,
+        path,
+        row.names=rn,
+        DataFrame.character.vls=DataFrame.character.vls,
+        ...
+    )
     saveObjectFile(path, "data_frame", list(data_frame=list(version="1.0")))
 })
 
@@ -94,9 +100,9 @@ setMethod("saveObject", "data.frame", function(x, path, DataFrame.character.vls=
 
     if (!is.null(row.names)) {
         local({
-            rnhandle <- h5CreateDataSet(ghandle, "row_names", h5CreateStringTypeFromVector(row_names), length(row_names))
+            rnhandle <- h5CreateDataSet(ghandle, "row_names", h5CreateStringTypeFromVector(row.names), length(row.names))
             on.exit(h5CloseDataSet(rnhandle), add=TRUE, after=FALSE)
-            h5WriteDataSet(rnhandle, row_names)
+            h5WriteDataSet(rnhandle, row.names)
         })
     }
 
@@ -115,13 +121,17 @@ setMethod("saveObject", "data.frame", function(x, path, DataFrame.character.vls=
             transformed <- .prepare_vector_for_writing_datetime(col)
             .write_df_column_stringlike(gdhandle, data.name, transformed$x, placeholder = transformed$placeholder, format = "date-time")
 
-        } else if (is.numeric_version(col)) {
-            transformed <- .prepare_vector_for_writing_version(col)
-            .write_df_column_stringlike(gdhandle, data.name, transformed$x, placeholder = transformed$placeholder)
+        } else if (is.Rfc3339(col)) {
+            transformed <- .prepare_vector_for_writing_rfc3339(col)
+            .write_df_column_stringlike(gdhandle, data.name, transformed$x, placeholder = transformed$placeholder, format = "date-time")
 
         } else if (is(col, "Date")) {
             transformed <- .prepare_vector_for_writing_date(col)
             .write_df_column_stringlike(gdhandle, data.name, transformed$x, placeholder = transformed$placeholder, format = "date")
+
+        } else if (is.numeric_version(col)) {
+            transformed <- .prepare_vector_for_writing_version(col)
+            .write_df_column_stringlike(gdhandle, data.name, transformed$x, placeholder = transformed$placeholder)
 
         } else if (is.atomic(col) && is.null(dim(col))) {
             if (is.character(col)) {
@@ -184,8 +194,8 @@ setMethod("saveObject", "data.frame", function(x, path, DataFrame.character.vls=
 
     .simple_save_codes(colhandle, x, save.names=FALSE)
 
-    levs <- levels(col)
-    lhandle <- h5CreateDataSet(colhandle, "levels", h5CreateStringFromVector(levs), length(levs))
+    levs <- levels(x)
+    lhandle <- h5CreateDataSet(colhandle, "levels", h5CreateStringTypeFromVector(levs), length(levs))
     on.exit(h5CloseDataSet(lhandle), add=TRUE, after=FALSE)
     h5WriteDataSet(lhandle, levs)
 }
@@ -196,9 +206,9 @@ setMethod("saveObject", "data.frame", function(x, path, DataFrame.character.vls=
     h5WriteDataSet(colhandle, x)
 
     type.name <- "string"
-    ahandle <- h5CreateAttribute(colhandle, "type", h5CreateStringTypeFromVector(type.name), NULL)
-    on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
-    h5WriteAttribute(ahandle, type.name)
+    thandle <- h5CreateAttribute(colhandle, "type", h5CreateStringTypeFromVector(type.name), NULL)
+    on.exit(h5CloseAttribute(thandle), add=TRUE, after=FALSE)
+    h5WriteAttribute(thandle, type.name)
 
     if (!is.null(format)) {
         fhandle <- h5CreateAttribute(colhandle, "format", h5CreateStringTypeFromVector(format), NULL)
@@ -220,8 +230,13 @@ setMethod("saveObject", "data.frame", function(x, path, DataFrame.character.vls=
     phandle <- h5WriteVlsArray(colhandle, "pointers", "heap", x, return.pointers = TRUE)$pointers
     on.exit(h5CloseDataSet(phandle), add=TRUE, after=FALSE)
 
+    type.name <- "vls"
+    thandle <- h5CreateAttribute(colhandle, "type", h5CreateStringTypeFromVector(type.name), NULL)
+    on.exit(h5CloseAttribute(thandle), add=TRUE, after=FALSE)
+    h5WriteAttribute(thandle, type.name)
+
     if (!is.null(placeholder)) {
-        mhandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", h5CreateStringTypeFromVector(placeholder), NULL)
+        mhandle <- h5CreateAttribute(phandle, "missing-value-placeholder", h5CreateStringTypeFromVector(placeholder), NULL)
         on.exit(h5CloseAttribute(mhandle), add=TRUE, after=FALSE)
         h5WriteAttribute(mhandle, placeholder)
     }
@@ -232,12 +247,12 @@ setMethod("saveObject", "data.frame", function(x, path, DataFrame.character.vls=
     on.exit(h5CloseDataSet(colhandle), add=TRUE, after=FALSE)
     h5WriteDataSet(colhandle, x)
 
-    ahandle <- h5CreateAttribute(colhandle, "type", h5CreateStringTypeFromVector(type.name), NULL)
-    on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
-    h5WriteAttribute(ahandle, type.name)
+    thandle <- h5CreateAttribute(colhandle, "type", h5CreateStringTypeFromVector(type.name), NULL)
+    on.exit(h5CloseAttribute(thandle), add=TRUE, after=FALSE)
+    h5WriteAttribute(thandle, type.name)
 
     if (!is.null(placeholder)) {
-        mhandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", h5type, NULL)
+        mhandle <- h5CreateAttribute(colhandle, "missing-value-placeholder", h5type, NULL)
         on.exit(h5CloseAttribute(mhandle), add=TRUE, after=FALSE)
         h5WriteAttribute(mhandle, placeholder)
     }

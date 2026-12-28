@@ -175,6 +175,7 @@ setOldClass("Rfc3339")
 
 #' @export
 #' @rdname Rfc3339
-setMethod("saveObject", "Rfc3339", function(x, path, ...) .save_atomic_vector(x, path, ...)) 
-# Put it here to ensure Rfc3339 is defined... we wrap the .save_atomic_vector call
-# in a function so it doesn't get evaluated before saveAtomicVector.R is collated.
+setMethod("saveObject", "Rfc3339", function(x, path, ...) {
+    transformed <- .prepare_vector_for_writing_rfc3339(x)
+    .save_string_vector(transformed$x, path, format = "date-time", placeholder = transformed$placeholder, ...)
+})

@@ -32,8 +32,10 @@
 h5CreateStringType <- function(length = NULL, encoding = c("UTF-8", "ASCII")) {
     if (is.null(length)) {
         length <- 0L
+    } else {
+        length <- as.integer(max(1L, length)) # HDF5 expects fixed-width strings to have non-zero size.
     }
-    list(type = "string", length = as.integer(length), encoding = match.arg(encoding))
+    list(type = "string", length = length, encoding = match.arg(encoding))
 }
 
 #' @export
@@ -65,6 +67,10 @@ h5CreateStringTypeFromVector <- function(x, variable = FALSE) {
     if (variable) {
         h5CreateStringType(NULL, encoding)
     } else {
-        h5CreateStringType(max(nchar(x, "bytes")), encoding)
+        maxlen <- 0L
+        if (length(x)) {
+            maxlen <- max(nchar(x, "bytes"))
+        }
+        h5CreateStringType(maxlen, encoding)
     }
 }

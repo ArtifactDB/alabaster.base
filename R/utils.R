@@ -10,7 +10,7 @@
         }  else {
             # Checking out some usual suspects.
             for (candidate in c(0, Inf, -Inf, -.Machine$double.xmin, .Machine$double.xmin, .Machine$double.xmax, -.Machine$double.xmin)) {
-                if (!any(x == candidates)) {
+                if (!any(x == candidate, na.rm=TRUE)) {
                     placeholder <- candidate
                     break
                 }
@@ -65,7 +65,7 @@
 ######################################
 
 .is_datetime <- function(x) {
-    is(x, "POSIXct") || is(x, "POSIXlt") || is.Rfc3339(x)
+    is(x, "POSIXct") || is(x, "POSIXlt")
 }
 
 .sanitize_date <- function(x) {
@@ -111,6 +111,16 @@
 
 .prepare_vector_for_writing_datetime <- function(x) {
     san <- .sanitize_datetime(x)
+    placeholder <- NULL
+    if (anyNA(x)) {
+        placeholder <- "NA"
+        san[is.na(x)] <- "NA"
+    }
+    list(x = san, placeholder = placeholder)
+}
+
+.prepare_vector_for_writing_rfc3339 <- function(x) {
+    san <- as.character(x)
     placeholder <- NULL
     if (anyNA(x)) {
         placeholder <- "NA"
@@ -190,13 +200,12 @@
         contents[contents == missing.placeholder] <- NA
     }
     if (!is.null(format)) {
-        if (string.format == "date") {
-            contents <- as.Date(contents)
-        } else if (format == "date-time") {
-            contents <- as.Rfc3339(contents)
-        } else if (format != "none") {
+        contents <- switch(format,
+            date = as.Date(contents),
+            `date-time` = as.Rfc3339(contents),
+            none = contents,
             stop("unknown format '", format , "'")
-        }
+        )
     }
     contents
 }

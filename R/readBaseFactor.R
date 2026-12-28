@@ -41,17 +41,17 @@ readBaseFactor <- function(path, metadata, ...) {
         ordered <- local({
             ahandle <- h5OpenAttribute(ghandle, "ordered")
             on.exit(h5CloseAttribute(ahandle))
-            h5ReadAttribute(ahandle)$values != 0L
+            h5ReadAttribute(ahandle)$value != 0L
         })
     }
 
     output <- factor(levels[codes], levels=levels, ordered=ordered)
 
     if (h5ChildExists(ghandle, "names")) {
-        local({
+        names(output) <- local({
             nhandle <- h5OpenDataSet(ghandle, "names")
             on.exit(h5CloseDataSet(nhandle))
-            names(output) <- h5ReadDataSet(nhandle)$value
+            h5ReadDataSet(nhandle)$value
         })
     }
     output 

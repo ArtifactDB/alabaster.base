@@ -35,6 +35,10 @@ Rcpp::NumericVector read_integer_scalar_dataset_as_double(H5::DataSet& handle, S
 template<typename Integer_>
 Rcpp::NumericVector read_integer_1d_dataset_as_double(H5::DataSet& handle, hsize_t len, const H5::PredType& dtype, const std::vector<hsize_t>& dims, int mock_chunk_size) {
     auto dvec = sanisizer::create<Rcpp::NumericVector>(len);
+    if (len) {
+        // protect extract_chunk_dimensions() from having to consider zero-length extents.
+        return dvec; 
+    }
     auto dptr = static_cast<double*>(dvec.begin());
 
     H5::StrType stype(handle);
@@ -117,13 +121,17 @@ Rcpp::StringVector read_string_scalar_dataset(H5::DataSet& handle) {
 }
 
 Rcpp::StringVector read_string_1d_dataset(H5::DataSet& handle, hsize_t len, const std::vector<hsize_t>& dims, int mock_chunk_size) {
+    auto svec = sanisizer::create<Rcpp::StringVector>(len);
+    if (len == 0) {
+        return svec; // protect extract_chunk_dimensions() from considering zero-length extents.
+    }
+
     H5::StrType stype(handle);
     auto chunkdims = extract_chunk_dimensions(handle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
     const auto chunklen = chunkdims[0]; // this vector had better be length 1!
     H5::DataSpace file_space(1, &len);
     H5::DataSpace mem_space;
 
-    auto svec = sanisizer::create<Rcpp::StringVector>(len);
     const auto enc = (stype.getCset() == H5T_CSET_ASCII ? CE_ANY : CE_UTF8);
 
     // TODO: replace with ritsuko's Stream1dStringDataset.

@@ -65,6 +65,10 @@ void write_string_dataset_test(H5::DataSet& dhandle, hsize_t len, Rcpp::StringVe
 
 // The idea is to only load each chunk in at a time, and convert it to an R string accordingly. 
 void write_string_1d_dataset(H5::DataSet& dhandle, hsize_t len, Rcpp::StringVector svec, const std::vector<hsize_t>& dims, int mock_chunk_size) {
+    if (len == 0) {
+        return; // protect extract_chunk_dimensions() from having to consider zero-length extents.
+    }
+
     H5::StrType stype(dhandle);
     auto chunkdims = extract_chunk_dimensions(dhandle.getCreatePlist(), dims, sanisizer::cast<hsize_t>(mock_chunk_size));
     const auto chunklen = chunkdims[0]; // this vector had better be length 1!
