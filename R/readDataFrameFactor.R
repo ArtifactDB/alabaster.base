@@ -27,19 +27,23 @@
 #' @importFrom S4Vectors DataFrameFactor
 readDataFrameFactor <- function(path, metadata, ...) {
     fpath <- file.path(path, "contents.h5")
-    fhandle <- H5Fopen(fpath, flags="H5F_ACC_RDONLY")
-    on.exit(H5Fclose(fhandle), add=TRUE, after=FALSE)
+    fhandle <- h5OpenFile(fpath)
+    on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
 
     host <- "data_frame_factor"
-    ghandle <- H5Gopen(fhandle, host)
-    on.exit(H5Gclose(ghandle), add=TRUE, after=FALSE)
+    ghandle <- h5OpenGroup(fhandle, host)
+    on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
 
     codes <- .simple_read_codes(ghandle)
     levels <- altReadObject(file.path(path, "levels"), ...)
     output <- DataFrameFactor(index=codes, levels=levels)
 
-    if (h5_object_exists(ghandle, "names")) {
-        names(output) <- h5_read_vector(ghandle, "names")
+    if (h5ChildExists(ghandle, "names")) {
+        names(output) <- local({
+            nhandle <- h5OpenDataSet(ghandle, "names")
+            on.exit(h5CloseDataSet(nhandle))
+            h5ReadDataSet(nhandle)$value
+        })
     }
 
     readMetadata(

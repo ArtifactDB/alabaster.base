@@ -9,16 +9,124 @@ check_list_json <- function(file, num_external, parallel) {
     .Call(`_alabaster_base_check_list_json`, file, num_external, parallel)
 }
 
-any_actually_numeric_na <- function(x) {
-    .Call(`_alabaster_base_any_actually_numeric_na`, x)
+h5_group_attribute_exists <- function(gptr, aname) {
+    .Call(`_alabaster_base_h5_group_attribute_exists`, gptr, aname)
 }
 
-is_actually_numeric_na <- function(x) {
-    .Call(`_alabaster_base_is_actually_numeric_na`, x)
+h5_dataset_attribute_exists <- function(dptr, aname) {
+    .Call(`_alabaster_base_h5_dataset_attribute_exists`, dptr, aname)
 }
 
-choose_numeric_missing_placeholder <- function(x) {
-    .Call(`_alabaster_base_choose_numeric_missing_placeholder`, x)
+h5_child_exists <- function(gptr, name, report_type) {
+    .Call(`_alabaster_base_h5_child_exists`, gptr, name, report_type)
+}
+
+h5_create_dataset_attribute <- function(dptr, aname, raw_type, raw_dim) {
+    .Call(`_alabaster_base_h5_create_dataset_attribute`, dptr, aname, raw_type, raw_dim)
+}
+
+h5_create_group_attribute <- function(gptr, aname, raw_type, raw_dim) {
+    .Call(`_alabaster_base_h5_create_group_attribute`, gptr, aname, raw_type, raw_dim)
+}
+
+h5_create_dataset <- function(gptr, dname, raw_type, raw_dim, compress, raw_chunks, is_vlen_str) {
+    .Call(`_alabaster_base_h5_create_dataset`, gptr, dname, raw_type, raw_dim, compress, raw_chunks, is_vlen_str)
+}
+
+h5_create_file <- function(path) {
+    .Call(`_alabaster_base_h5_create_file`, path)
+}
+
+h5_create_group <- function(gptr, gname) {
+    .Call(`_alabaster_base_h5_create_group`, gptr, gname)
+}
+
+h5_delete_dataset_attribute <- function(dptr, aname) {
+    .Call(`_alabaster_base_h5_delete_dataset_attribute`, dptr, aname)
+}
+
+h5_delete_group_attribute <- function(gptr, aname) {
+    .Call(`_alabaster_base_h5_delete_group_attribute`, gptr, aname)
+}
+
+h5_list_group_attributes <- function(gptr) {
+    .Call(`_alabaster_base_h5_list_group_attributes`, gptr)
+}
+
+h5_list_dataset_attributes <- function(dptr) {
+    .Call(`_alabaster_base_h5_list_dataset_attributes`, dptr)
+}
+
+h5_list_children <- function(gptr) {
+    .Call(`_alabaster_base_h5_list_children`, gptr)
+}
+
+test_mock_chunk_dims <- function(raw_dims, mock_chunk_size) {
+    .Call(`_alabaster_base_test_mock_chunk_dims`, raw_dims, mock_chunk_size)
+}
+
+test_report_dims <- function(raw_dims) {
+    .Call(`_alabaster_base_test_report_dims`, raw_dims)
+}
+
+h5_open_group_attribute <- function(gptr, aname) {
+    .Call(`_alabaster_base_h5_open_group_attribute`, gptr, aname)
+}
+
+h5_open_dataset_attribute <- function(dptr, aname) {
+    .Call(`_alabaster_base_h5_open_dataset_attribute`, dptr, aname)
+}
+
+h5_close_attribute <- function(aptr) {
+    .Call(`_alabaster_base_h5_close_attribute`, aptr)
+}
+
+h5_open_dataset <- function(gptr, dname) {
+    .Call(`_alabaster_base_h5_open_dataset`, gptr, dname)
+}
+
+h5_close_dataset <- function(dptr) {
+    .Call(`_alabaster_base_h5_close_dataset`, dptr)
+}
+
+h5_open_file <- function(path, read_only) {
+    .Call(`_alabaster_base_h5_open_file`, path, read_only)
+}
+
+h5_open_group <- function(gptr, gname) {
+    .Call(`_alabaster_base_h5_open_group`, gptr, gname)
+}
+
+h5_close_group <- function(gptr) {
+    .Call(`_alabaster_base_h5_close_group`, gptr)
+}
+
+h5_read_attribute <- function(aptr) {
+    .Call(`_alabaster_base_h5_read_attribute`, aptr)
+}
+
+h5_read_dataset <- function(dptr, test_read_full, mock_chunk_size) {
+    .Call(`_alabaster_base_h5_read_dataset`, dptr, test_read_full, mock_chunk_size)
+}
+
+h5_read_vls_array <- function(pptr, hptr, buffer_size) {
+    .Call(`_alabaster_base_h5_read_vls_array`, pptr, hptr, buffer_size)
+}
+
+h5_write_attribute <- function(aptr, vec) {
+    .Call(`_alabaster_base_h5_write_attribute`, aptr, vec)
+}
+
+h5_write_dataset <- function(dptr, vec, str_test_write_full, str_mock_chunk_size) {
+    .Call(`_alabaster_base_h5_write_dataset`, dptr, vec, str_test_write_full, str_mock_chunk_size)
+}
+
+h5_use_vls <- function(x) {
+    .Call(`_alabaster_base_h5_use_vls`, x)
+}
+
+h5_write_vls_array <- function(gptr, pointers_name, heap_name, x, raw_dim, compress, raw_chunks, buffer_size) {
+    .Call(`_alabaster_base_h5_write_vls_array`, gptr, pointers_name, heap_name, x, raw_dim, compress, raw_chunks, buffer_size)
 }
 
 not_rfc3339 <- function(x) {
@@ -79,17 +187,5 @@ register_derived_from <- function(type, parent) {
 
 deregister_derived_from <- function(type, parent) {
     .Call(`_alabaster_base_deregister_derived_from`, type, parent)
-}
-
-use_vls <- function(x) {
-    .Call(`_alabaster_base_use_vls`, x)
-}
-
-dump_vls <- function(file, group, pointers, heap, x, raw_dims, raw_chunks, compress, scalar, buffer_size) {
-    .Call(`_alabaster_base_dump_vls`, file, group, pointers, heap, x, raw_dims, raw_chunks, compress, scalar, buffer_size)
-}
-
-parse_vls <- function(file, pointers, heap, buffer_size, placeholder, native) {
-    .Call(`_alabaster_base_parse_vls`, file, pointers, heap, buffer_size, placeholder, native)
 }
 

@@ -61,55 +61,23 @@ setMethod("saveObject", "list", function(x, path, list.format=saveBaseListFormat
 
     if (list.format == "hdf5") {
         fpath <- file.path(path, "list_contents.h5")
-        handle <- H5Fcreate(fpath, "H5F_ACC_TRUNC")
-        on.exit(.H5Fclose_null(handle), add=TRUE, after=FALSE)
+        fhandle <- h5CreateFile(fpath)
+        on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
 
-        env$vls <- list()
-        .transform_list_hdf5(
-            x,
-            dir=NULL,
-            path=path,
-            handle=handle,
-            name=dname,
-            env=env,
-            .version=3,
-            extra=args,
-            list.character.vls=list.character.vls,
-            path.so.far=""
-        )
+        ghandle <- h5CreateGroup(fhandle, dname)
+        on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
 
-        # Handling the VLS externally, because it doesn't interop nicely with rhdf5's handles.
-        if (length(env$vls)) {
-            handle <- .H5Fclose_null(handle)
-            for (vls in env$vls) {
-                h5_write_vls_array(fpath, vls$path, "data", "heap", vls$values, scalar=vls$scalar)
-            }
+        local({
+            uzuki.version <- "1.4"
+            ahandle <- h5CreateAttribute(ghandle, "uzuki_version", h5CreateStringTypeFromVector(uzuki.version), NULL)
+            on.exit(h5CloseAttribute(ahandle))
+            h5WriteAttribute(ahandle, uzuki.version)
+        })
 
-            handle <- H5Fopen(fpath, "H5F_ACC_RDWR")
-            for (vls in env$vls) {
-                (function() {
-                    ghandle <- H5Gopen(handle, vls$path)
-                    on.exit(H5Gclose(ghandle), add=TRUE, after=FALSE)
-                    h5_write_attribute(ghandle, "uzuki_type", "vls", scalar=TRUE)
-                    if (!is.null(vls$names)) {
-                        h5_write_vector(ghandle, "names", vls$names)
-                    }
-
-                    dhandle <- H5Dopen(ghandle, "data")
-                    on.exit(H5Dclose(dhandle), add=TRUE, after=FALSE)
-                    if (!is.null(vls$placeholder)) {
-                        h5_write_attribute(dhandle, missingPlaceholderName, vls$placeholder, scalar=TRUE)
-                    }
-                })()
-            }
-        }
-
-        ghandle <- H5Gopen(handle, dname)
-        on.exit(H5Gclose(ghandle), add=TRUE, after=FALSE)
-        h5_write_attribute(ghandle, "uzuki_version", "1.4", scalar=TRUE)
+        .transform_list_hdf5(x, ghandle, path=path, env=env, extra=args, list.character.vls=list.character.vls)
 
     } else {
-        formatted <- .transform_list_json(x, dir=NULL, path=path, env=env, .version=2, extra=args)
+        formatted <- .transform_list_json(x, path=path, env=env, extra=args)
         formatted$version <- "1.2"
 
         str <- toJSON(formatted, auto_unbox=TRUE, ident=4, null="null", na="null", digits=NA)
@@ -151,173 +119,282 @@ saveBaseListFormat <- (function() {
 ######### HDF5 INTERNALS ##########
 ###################################
 
-#' @importFrom S4Vectors DataFrame
-.transform_list_hdf5 <- function(x, dir, path, handle, name, env, .version, extra, list.character.vls, path.so.far) {
-    ghandle <- H5Gcreate(handle, name)
-    on.exit(H5Gclose(ghandle), add=TRUE, after=FALSE)
+.h5_save_uzuki_object <- function(handle, object.name) {
+    ahandle <- h5CreateAttribute(handle, "uzuki_object", h5CreateStringTypeFromVector(object.name), NULL)
+    on.exit(h5CloseAttribute(ahandle))
+    h5WriteAttribute(ahandle, object.name)
+}
 
-    if (is.null(x)) {
-        h5_write_attribute(ghandle, "uzuki_object", "nothing", scalar=TRUE)
-        return(NULL)
+.h5_save_uzuki_type <- function(handle, type.name) {
+    ahandle <- h5CreateAttribute(handle, "uzuki_type", h5CreateStringTypeFromVector(type.name), NULL)
+    on.exit(h5CloseAttribute(ahandle))
+    h5WriteAttribute(ahandle, type.name)
+}
+
+.h5_save_uzuki_list <- function(x, path, handle, env, extra, list.character.vls) {
+    .h5_save_uzuki_object(handle, "list")
+    dhandle <- h5CreateGroup(handle, "data")
+    on.exit(h5CloseGroup(dhandle), add=TRUE, after=FALSE)
+
+    nn <- names(x)
+    if (!is.null(nn)) {
+        .check_ok_list_names(nn)
+        local({
+            nhandle <- h5CreateDataSet(handle, "names", h5CreateStringTypeFromVector(nn), length(nn))
+            on.exit(h5CloseDataSet(nhandle))
+            h5WriteDataSet(nhandle, nn)
+        })
     }
 
-    sltype <- .is_stringlike(x)
-    if (is.list(x) && !is.data.frame(x) && is.null(sltype)) {
-        h5_write_attribute(ghandle, "uzuki_object", "list", scalar=TRUE)
-        gdhandle <- H5Gcreate(ghandle, "data")
-        on.exit(H5Gclose(gdhandle), add=TRUE, after=FALSE)
-
-        nn <- names(x)
-        if (!is.null(nn)) {
-            .check_ok_list_names(nn)
-            h5_write_vector(ghandle, "names", nn)
-        }
-
-        for (i in seq_along(x)) {
-            newname <- as.character(i - 1L)
+    for (i in seq_along(x)) {
+        newname <- as.character(i - 1L)
+        local({
+            gdhandle <- h5CreateGroup(dhandle, newname)
+            on.exit(h5CloseGroup(gdhandle))
             tryCatch({
                 .transform_list_hdf5(
                     x[[i]],
-                    dir=dir,
                     path=path,
                     handle=gdhandle,
-                    name=newname,
                     env=env,
-                    .version=.version,
                     extra=extra,
-                    list.character.vls=list.character.vls,
-                    path.so.far=paste0(path.so.far, name, "/data/")
+                    list.character.vls=list.character.vls
                 )
             }, error=function(e) {
                 s <- if (is.null(nn)) i else paste0("'", nn[i], "'")
                 stop("failed to save list element ", s, "\n  - ", e$message)
             })
-        }
+        })
+    }
+}
 
+.h5_save_uzuki_factor <- function(x, handle) {
+    .h5_save_uzuki_object(handle, "vector")
+    .h5_save_uzuki_type(handle, "factor")
+
+    codes <- as.integer(x) - 1L
+    placeholder <- NULL
+    if (anyNA(codes)) {
+        placeholder <- -1L
+        codes[is.na(codes)] <- placeholder
+    }
+
+    dtype <- h5CreateIntegerType(32, TRUE)
+    dhandle <- h5CreateDataSet(handle, "data", dtype, length(codes))
+    on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
+    h5WriteDataSet(dhandle, codes)
+
+    if (!is.null(placeholder)) {
+        local({
+            ahandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", dtype, NULL)
+            on.exit(h5CloseAttribute(ahandle))
+            h5WriteAttribute(ahandle, placeholder)
+        })
+    }
+
+    local({
+        levs <- levels(x)
+        lhandle <- h5CreateDataSet(handle, "levels", h5CreateStringTypeFromVector(levs), length(levs))
+        on.exit(h5CloseDataSet(lhandle))
+        h5WriteDataSet(lhandle, levs)
+    })
+
+    if (is.ordered(x)) {
+        local({
+            ohandle <- h5CreateDataSet(handle, "ordered", h5CreateIntegerType(8), NULL)
+            on.exit(h5CloseDataSet(ohandle))
+            h5WriteDataSet(ohandle, 1L)
+        })
+    }
+
+    nn <- names(x)
+    if (!is.null(nn)) {
+        local({
+            nhandle <- h5CreateDataSet(handle, "names", h5CreateStringTypeFromVector(nn), length(nn))
+            on.exit(h5CloseDataSet(nhandle))
+            h5WriteDataSet(nhandle, nn)
+        })
+    }
+}
+
+.h5_save_uzuki_stringlike_vector <- function(x, handle, scalarize, placeholder, format, list.character.vls = NULL) {
+    .h5_save_uzuki_object(handle, "vector")
+
+    dhandle <- NULL
+    if (is.null(format)) {
+        if (!isFALSE(list.character.vls)) {
+            if (is.null(list.character.vls)) {
+                list.character.vls <- h5UseVls(x)
+            }
+            if (list.character.vls) {
+                .h5_save_uzuki_type(handle, "vls")
+                dhandle <- h5WriteVlsArray(handle, "data", "heap", x, scalar=scalarize, return.pointers = TRUE)$pointers
+                on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
+            }
+        }
+    } else {
+        local({
+            fhandle <- h5CreateDataSet(handle, "format", h5CreateStringTypeFromVector(format), NULL)
+            on.exit(h5CloseDataSet(fhandle))
+            h5WriteDataSet(fhandle, format)
+        })
+    }
+
+    if (is.null(dhandle)) {
+        .h5_save_uzuki_type(handle, "string")
+        xlen <- if (scalarize) NULL else length(x)
+        dhandle <- h5CreateDataSet(handle, "data", h5CreateStringTypeFromVector(x), xlen)
+        on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
+        h5WriteDataSet(dhandle, x)
+    }
+
+    if (!is.null(placeholder)) {
+        local({
+            ahandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", h5CreateStringTypeFromVector(placeholder), NULL)
+            on.exit(h5CloseAttribute(ahandle))
+            h5WriteAttribute(ahandle, placeholder)
+        })
+    }
+
+    nn <- names(x)
+    if (!is.null(nn)) {
+        local({
+            nhandle <- h5CreateDataSet(handle, "names", h5CreateStringTypeFromVector(nn), length(nn))
+            on.exit(h5CloseDataSet(nhandle))
+            h5WriteDataSet(nhandle, nn)
+        })
+    }
+}
+
+.h5_save_uzuki_nonstring_vector <- function(x, handle, scalarize) {
+    .h5_save_uzuki_object(handle, "vector")
+
+    if (is.integer(x)) {
+        transformed <- .prepare_vector_for_writing_integer(x)
+        x <- transformed$x
+        placeholder <- transformed$placeholder
+        type <- "integer"
+        dtype <- h5CreateIntegerType(32, TRUE)
+
+    } else if (is.logical(x)) {
+        transformed <- .prepare_vector_for_writing_boolean(x)
+        x <- transformed$x
+        placeholder <- transformed$placeholder
+        type <- "boolean"
+        dtype <- h5CreateIntegerType(8, TRUE)
+
+    } else if (is.double(x)) {
+        transformed <- .prepare_vector_for_writing_number(x)
+        x <- transformed$x
+        placeholder <- transformed$placeholder
+        type <- "number"
+        dtype <- h5CreateFloatType(64)
+
+    } else {
+        stop("unsupported type of atomic vector in a list")
+    }
+
+    .h5_save_uzuki_type(handle, type)
+
+    xlen <- if (scalarize) NULL else length(x)
+    dhandle <- h5CreateDataSet(handle, "data", dtype, xlen)
+    on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
+    h5WriteDataSet(dhandle, x)
+
+    if (!is.null(placeholder)) {
+        local({
+            ahandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", dtype, NULL)
+            on.exit(h5CloseAttribute(ahandle))
+            h5WriteAttribute(ahandle, placeholder)
+        })
+    }
+
+    nn <- names(x)
+    if (!is.null(nn)) {
+        local({
+            nhandle <- h5CreateDataSet(handle, "names", h5CreateStringTypeFromVector(nn), length(nn))
+            on.exit(h5CloseDataSet(nhandle))
+            h5WriteDataSet(nhandle, nn)
+        })
+    }
+}
+
+.is_actually_list <- function(x) {
+    is.list(x) && !is.data.frame(x) && !is.numeric_version(x) && !is(x, "POSIXlt")
+}
+
+.check_if_scalar <- function(x) {
+    scalarize <- FALSE
+    if (is(x, "AsIs")) {
+        leftovers <- setdiff(class(x), "AsIs")
+        attr(leftovers, "package") <- attr(class(x), "package")
+        class(x) <- leftovers
+    } else {
+        scalarize <- length(x) == 1L
+    }
+    list(x = x, scalarize = scalarize)
+}
+
+#' @importFrom S4Vectors DataFrame
+.transform_list_hdf5 <- function(x, path, handle, env, extra, list.character.vls) {
+    if (is.null(x)) {
+        .h5_save_uzuki_object(handle, "nothing")
+        return(NULL)
+    }
+
+    if (.is_actually_list(x)) {
+        .h5_save_uzuki_list(x, path, handle, env, extra, list.character.vls)
         return(NULL)
     }
 
     if (is.null(dim(x))) {
         if (is.factor(x)) {
-            h5_write_attribute(ghandle, "uzuki_object", "vector", scalar=TRUE)
-            h5_write_attribute(ghandle, "uzuki_type", if (.version == 1 && is.ordered(x)) "ordered" else "factor", scalar=TRUE)
-
-            codes <- as.integer(x) - 1L
-            missing.placeholder <- NULL
-            if (.version > 1 && anyNA(codes)) {
-                missing.placeholder <- -1L
-                codes[is.na(codes)] <- missing.placeholder
-            }
-
-            local({
-                dhandle <- h5_write_vector(ghandle, "data", codes, emit=TRUE)
-                on.exit(H5Dclose(dhandle), add=TRUE, after=FALSE)
-                if (!is.null(missing.placeholder)) {
-                    h5_write_attribute(dhandle, missingPlaceholderName, missing.placeholder, scalar=TRUE)
-                }
-            })
-
-            h5_write_vector(ghandle, "levels", levels(x))
-            if (.version > 1 && is.ordered(x)) {
-                h5_write_vector(ghandle, "ordered", 1L, scalar=TRUE)
-            }
-            if (!is.null(names(x))) {
-                h5_write_vector(ghandle, "names", names(x))
-            }
+            .h5_save_uzuki_factor(x, handle)
             return(NULL)
 
-        } else if (!is.null(sltype)) {
-            h5_write_attribute(ghandle, "uzuki_object", "vector", scalar=TRUE)
+        } else if (is(x, "Date")) {
+            check <- .check_if_scalar(x)
+            transformed <- .prepare_vector_for_writing_date(check$x)
+            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = "date")
+            return(NULL)
 
-            if (.version > 1 && sltype != "string") {
-                h5_write_vector(ghandle, "format", sltype, scalar=TRUE)
-            }
+        } else if (.is_datetime(x)) {
+            check <- .check_if_scalar(x)
+            transformed <- .prepare_vector_for_writing_datetime(check$x)
+            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = "date-time")
+            return(NULL)
 
-            scalarize <- length(x) == 1L && !is(x, "AsIs")
-            y <- .sanitize_stringlike(x, sltype)
+        } else if (is.Rfc3339(x)) {
+            check <- .check_if_scalar(x)
+            transformed <- .prepare_vector_for_writing_rfc3339(check$x)
+            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = "date-time")
+            return(NULL)
 
-            missing.placeholder <- NULL
-            if (.version > 1) {
-                transformed <- transformVectorForHdf5(y, .version=.version)
-                y <- transformed$transformed
-                missing.placeholder <- transformed$placeholder
-            } else if (is.character(y)) {
-                if (anyNA(y)) {
-                    missing.placeholder <- chooseMissingPlaceholderForHdf5(y, .version=.version)
-                    y[is.na(y)] <- missing.placeholder
-                }
-            }
+        } else if (is.character(x)) {
+            check <- .check_if_scalar(x)
+            transformed <- .prepare_vector_for_writing_string(check$x)
+            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = NULL, list.character.vls = list.character.vls) 
+            return(NULL)
 
-            if (sltype == "string" && !isFALSE(list.character.vls) && .version > 1) {
-                if (is.null(list.character.vls)) {
-                    list.character.vls <- h5_use_vls(y)
-                }
-                if (list.character.vls) {
-                    env$vls <- append(
-                        env$vls,
-                        list(
-                            list(
-                                path = paste0(path.so.far, name),
-                                values = y,
-                                scalar = scalarize,
-                                placeholder = missing.placeholder,
-                                names = names(x)
-                            )
-                        )
-                    )
-                    return(NULL)
-                }
-            }
-
-            dhandle <- h5_write_vector(ghandle, "data", y, emit=TRUE, scalar=scalarize)
-            on.exit(H5Dclose(dhandle), add=TRUE, after=FALSE)
-            if (!is.null(missing.placeholder)) {
-                h5_write_attribute(dhandle, missingPlaceholderName, missing.placeholder, scalar=TRUE)
-            }
-
-            h5_write_attribute(ghandle, "uzuki_type", if (.version == 1) sltype else "string", scalar=TRUE)
-            if (!is.null(names(x))) {
-                h5_write_vector(ghandle, "names", names(x))
-            }
+        } else if (is.numeric_version(x)) {
+            check <- .check_if_scalar(x)
+            transformed <- .prepare_vector_for_writing_version(check$x)
+            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = NULL, list.character.vls = list.character.vls) 
             return(NULL)
 
         } else if (is.atomic(x)) {
-            coerced <- .remap_atomic_type(x)
-            scalarize <- length(x) == 1L && !is(x, "AsIs")
-            y <- coerced$values
-
-            h5_write_attribute(ghandle, "uzuki_object", "vector", scalar=TRUE)
-            h5_write_attribute(ghandle, "uzuki_type", coerced$type, scalar=TRUE)
-
-            missing.placeholder <- NULL
-            if (.version > 1) {
-                transformed <- transformVectorForHdf5(y, .version=.version)
-                y <- transformed$transformed
-                missing.placeholder <- transformed$placeholder
-            } else {
-                if (is.logical(y) && anyNA(y)) {
-                    y <- as.integer(y)
-                }
-            }
-
-            local({
-                dhandle <- h5_write_vector(ghandle, "data", y, emit=TRUE, scalar=scalarize)
-                on.exit(H5Dclose(dhandle), add=TRUE, after=FALSE)
-                if (!is.null(missing.placeholder)) {
-                    h5_write_attribute(dhandle, missingPlaceholderName, missing.placeholder, scalar=TRUE)
-                }
-            })
-            if (!is.null(names(x))) {
-                h5_write_vector(ghandle, "names", names(x))
-            }
+            check <- .check_if_scalar(x)
+            .h5_save_uzuki_nonstring_vector(check$x, handle, check$scalarize)
             return(NULL)
-       }
+        }
     }
 
     # External object fallback.
-    h5_write_attribute(ghandle, "uzuki_object", "external", scalar=TRUE)
+    .h5_save_uzuki_object(handle, "external")
+    ihandle <- h5CreateDataSet(handle, "index", h5CreateIntegerType(32, TRUE), NULL)
+    on.exit(h5CloseDataSet(ihandle), add=TRUE, after=FALSE)
     n <- length(env$collected)
-    h5_write_vector(ghandle, "index", n, scalar=TRUE)
+    h5WriteDataSet(ihandle, n)
 
     if (is.data.frame(x)) {
         x <- DataFrame(x, check.names=FALSE)
@@ -330,27 +407,6 @@ saveBaseListFormat <- (function() {
     }, error=function(e) {
         stop("failed to save '", class(x)[1], "' entry inside a list\n  - ", e$message)
     }) 
-}
-
-.is_stringlike <- function(x) {
-    if (is(x, "Date")) {
-        return("date")
-    } else if (.is_datetime(x)) {
-        return("date-time")
-    } else if (is.character(x)) {
-        return("string")
-    } else if (is.numeric_version(x)) {
-        return("string")
-    }
-    return(NULL)
-}
-
-.sanitize_stringlike <- function(x, type) {
-    if (type == "date-time") {
-        .sanitize_datetime(x)
-    } else {
-        as.character(x)
-    }
 }
 
 .check_ok_list_names <- function(nn) {
@@ -366,13 +422,23 @@ saveBaseListFormat <- (function() {
 ######### JSON INTERNALS ##########
 ###################################
 
-.transform_list_json <- function(x, dir, path, env, .version, extra) {
+.transform_stringlike_vector_json <- function(x, scalarize, format) {
+    formatted <- list(type="string", values = x)
+    if (!scalarize) {
+        formatted$values <- I(formatted$values)
+    }
+    if (!is.null(format)) {
+        formatted$format <- format
+    }
+    .add_json_names(x, formatted)
+}
+
+.transform_list_json <- function(x, path, env, extra) {
     if (is.null(x)) {
         return(list(type="nothing"))
     }
 
-    sltype <- .is_stringlike(x)
-    if (is.list(x) && !is.data.frame(x) && is.null(sltype)) {
+    if (.is_actually_list(x)) {
         formatted <- list(type="list")
 
         nn <- names(x)
@@ -384,7 +450,7 @@ saveBaseListFormat <- (function() {
         values <- vector("list", length(x))
         for (i in seq_along(x)) {
             values[[i]] <- tryCatch({
-                .transform_list_json(x[[i]], dir=dir, path=path, env=env, .version=.version, extra=extra)
+                .transform_list_json(x[[i]], path=path, env=env, extra=extra)
             }, error=function(e) {
                 s <- if (is.null(nn)) i else paste0("'", nn[i], "'")
                 stop("failed to save list element ", s, "\n  - ", e$message)
@@ -398,65 +464,68 @@ saveBaseListFormat <- (function() {
     if (is.null(dim(x))) {
         if (is.factor(x)) {
             formatted <- list(
-                type=if (.version == 1 && is.ordered(x)) "ordered" else "factor",
+                type="factor",
                 levels=I(levels(x)),
                 values=I(as.integer(x) - 1L)
             )
-
-            if (.version > 1 && is.ordered(x)) {
+            if (is.ordered(x)) {
                 formatted$ordered <- TRUE
             }
-
             formatted <- .add_json_names(x, formatted)
             return(formatted)
 
-        } else if (!is.null(sltype)) {
-            formatted <- list(
-                type=if (.version == 1) sltype else "string",
-                values=.sanitize_stringlike(x, sltype)
-            )
+        } else if (is(x, "Date")) {
+            check <- .check_if_scalar(x)
+            return(.transform_stringlike_vector_json(.sanitize_date(check$x), check$scalarize, format = "date"))
 
-            if (length(x) == 1L && is(x, "AsIs")) {
-                formatted$values <- I(formatted$values)
-            }
+        } else if (.is_datetime(x)) {
+            check <- .check_if_scalar(x)
+            return(.transform_stringlike_vector_json(.sanitize_datetime(check$x), check$scalarize, format = "date-time"))
 
-            if (.version > 1 && sltype != "string") {
-                formatted$format <- sltype
-            }
+        } else if (is.Rfc3339(x)) {
+            check <- .check_if_scalar(x)
+            return(.transform_stringlike_vector_json(as.character(check$x), check$scalarize, format = "date-time"))
 
-            formatted <- .add_json_names(x, formatted)
-            return(formatted)
+        } else if (is.numeric_version(x)) {
+            check <- .check_if_scalar(x)
+            return(.transform_stringlike_vector_json(as.character(check$x), check$scalarize, format = NULL))
 
-        } else if (is.atomic(x)) {
-            formatted <- .remap_atomic_type(x)
+        } else if (is.character(x)) {
+            check <- .check_if_scalar(x)
+            return(.transform_stringlike_vector_json(as.character(check$x), check$scalarize, format = NULL)) 
 
-            y <- formatted$values
-            if (is.numeric(y) && !all(is.finite(y))) {
-                nan <- is.nan(y)
-                inf <- is.infinite(y)
-                pos <- y > 0
+        } else if (is.double(x)) {
+            # Any AsIs wrapper on x is automatically propagated, unless we have to inject special values.
+            formatted <- list(type = "number", values = x)
+            if (!all(is.finite(x))) {
+                nan <- is.nan(x)
+                inf <- is.infinite(x)
+                pos <- x > 0
 
-                has.nan <- any(nan)
-                has.inf <- any(inf)
-                if (has.nan || has.inf) {
-                    y <- as.list(y)
-                    if (has.nan) {
-                        y[nan] <- list("NaN")
-                    }
-                    if (has.inf) {
-                        y[inf & pos] <- list("Inf")
-                        y[inf & !pos] <- list("-Inf")
-                    }
-                    formatted$values <- y
+                alt <- as.list(x)
+                if (any(nan)) {
+                    alt[nan] <- list("NaN")
                 }
+                if (any(inf)) {
+                    alt[inf & pos] <- list("Inf")
+                    alt[inf & !pos] <- list("-Inf")
+                }
+                if (length(x) == 1L && is(x, "AsIs")) {
+                    alt <- I(alt[[1]]) # use [[]] to unlist any potential list.
+                }
+                formatted$values <- alt
             }
+            return(.add_json_names(x, formatted))
 
-            if (length(x) == 1L && is(x, "AsIs")) {
-                formatted$values <- I(formatted$values)
-            }
+       } else if (is.integer(x)) {
+            # Any AsIs wrapper on x is automatically propagated.
+            formatted <- list(type = "integer", values = x)
+            return(.add_json_names(x, formatted))
 
-            formatted <- .add_json_names(x, formatted)
-            return(formatted)
+       } else if (is.logical(x)) {
+            # Any AsIs wrapper on x is automatically propagated.
+            formatted <- list(type = "boolean", values = x)
+            return(.add_json_names(x, formatted))
        }
     }
 

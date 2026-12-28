@@ -11,39 +11,48 @@ S3method(as.Rfc3339,character)
 S3method(as.Rfc3339,default)
 S3method(as.character,Rfc3339)
 S3method(c,Rfc3339)
-export(.addMissingStringPlaceholderAttribute)
-export(.chooseMissingStringPlaceholder)
 export(absolutizePath)
-export(addMissingPlaceholderAttributeForHdf5)
 export(addObjectToDedupSession)
 export(altReadObject)
 export(altReadObjectFunction)
 export(altSaveObject)
 export(altSaveObjectFunction)
-export(anyMissing)
 export(as.Rfc3339)
 export(checkObjectInDedupSession)
-export(chooseMissingPlaceholderForHdf5)
 export(cloneDirectory)
 export(cloneFile)
 export(createDedupSession)
 export(formatSaveEnvironment)
 export(getSaveEnvironment)
-export(h5_cast)
-export(h5_create_vector)
-export(h5_guess_vector_chunks)
-export(h5_object_exists)
-export(h5_read_attribute)
-export(h5_read_vector)
-export(h5_read_vls_array)
-export(h5_use_vls)
-export(h5_write_attribute)
-export(h5_write_vector)
-export(h5_write_vls_array)
+export(h5AttributeExists)
+export(h5ChildExists)
+export(h5CloseAttribute)
+export(h5CloseDataSet)
+export(h5CloseFile)
+export(h5CloseGroup)
+export(h5CreateAttribute)
+export(h5CreateDataSet)
+export(h5CreateFile)
+export(h5CreateFloatType)
+export(h5CreateGroup)
+export(h5CreateIntegerType)
+export(h5CreateStringType)
+export(h5CreateStringTypeFromVector)
+export(h5ListAttributes)
+export(h5ListChildren)
+export(h5OpenAttribute)
+export(h5OpenDataSet)
+export(h5OpenFile)
+export(h5OpenGroup)
+export(h5ReadAttribute)
+export(h5ReadDataSet)
+export(h5ReadVlsArray)
+export(h5UseVls)
+export(h5WriteAttribute)
+export(h5WriteDataSet)
+export(h5WriteVlsArray)
 export(is.Rfc3339)
-export(is.missing)
 export(listObjects)
-export(missingPlaceholderName)
 export(readAtomicVector)
 export(readBaseFactor)
 export(readBaseList)
@@ -65,12 +74,10 @@ export(saveMetadata)
 export(saveObject)
 export(saveObjectFile)
 export(searchForMethods)
-export(transformVectorForHdf5)
 export(validateDirectory)
 export(validateObject)
 exportMethods(saveObject)
 import(methods)
-import(rhdf5)
 importFrom(Rcpp,sourceCpp)
 importFrom(S4Vectors,
   "mcols<-",
@@ -84,20 +91,6 @@ importFrom(S4Vectors,
 importFrom(jsonlite,
   fromJSON,
   toJSON
-)
-importFrom(rhdf5,
-  H5Aclose,
-  H5Acreate,
-  H5Awrite,
-  H5Dclose,
-  H5Dopen,
-  H5Fclose,
-  H5Fopen,
-  H5Gclose,
-  H5Gopen,
-  h5createFile,
-  h5createGroup,
-  h5write
 )
 importFrom(utils,
   head,

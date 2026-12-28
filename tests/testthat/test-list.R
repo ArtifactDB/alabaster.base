@@ -207,7 +207,20 @@ test_that("we handle lists with minimum integers", {
     saveObject(vals, tmp2, list.format = "hdf5")
 
     fpath <- file.path(tmp2, "list_contents.h5")
-    rhdf5::h5deleteAttribute(fpath, "simple_list/data/0/data", "missing-value-placeholder")
+
+    local({
+        fhandle <- h5OpenFile(fpath, read.only=FALSE)
+        on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
+        ghandle <- h5OpenGroup(fhandle, "simple_list")
+        on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
+        gdhandle <- h5OpenGroup(ghandle, "data")
+        on.exit(h5CloseGroup(gdhandle), add=TRUE, after=FALSE)
+        g0handle <- h5OpenGroup(gdhandle, "0")
+        on.exit(h5CloseGroup(g0handle), add=TRUE, after=FALSE)
+        gd0handle <- h5OpenDataSet(g0handle, "data")
+        on.exit(h5CloseDataSet(gd0handle), add=TRUE, after=FALSE)
+        alabaster.base:::h5_delete_dataset_attribute(gd0handle, "missing-value-placeholder")
+    })
 
     roundtrip <- readObject(tmp2)
     expect_equal(roundtrip$A, c(1,2,3,-2^31))
@@ -220,9 +233,38 @@ test_that("loaders work correctly from HDF5 with non-default placeholders", {
     saveObject(vals, tmp, list.format = "hdf5")
 
     fpath <- file.path(tmp, "list_contents.h5")
-    addMissingPlaceholderAttributeForHdf5(fpath, "simple_list/data/0/data", 1)
-    addMissingPlaceholderAttributeForHdf5(fpath, "simple_list/data/1/data", 5L)
-    addMissingPlaceholderAttributeForHdf5(fpath, "simple_list/data/2/data", NaN)
+    local({
+        fhandle <- h5OpenFile(fpath, read.only=FALSE)
+        on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
+        dhandle <- h5OpenGroup(fhandle, "simple_list")
+        on.exit(h5CloseGroup(dhandle), add=TRUE, after=FALSE)
+        ddhandle <- h5OpenGroup(dhandle, "data")
+        on.exit(h5CloseGroup(ddhandle), add=TRUE, after=FALSE)
+
+        c1handle <- h5OpenGroup(ddhandle, "0")
+        on.exit(h5CloseGroup(c1handle), add=TRUE, after=FALSE)
+        d1handle <- h5OpenDataSet(c1handle, "data")
+        on.exit(h5CloseDataSet(d1handle), add=TRUE, after=FALSE)
+        a1handle <- h5CreateAttribute(d1handle, "missing-value-placeholder", h5CreateFloatType(64), NULL)
+        on.exit(h5CloseAttribute(a1handle), add=TRUE, after=FALSE)
+        h5WriteAttribute(a1handle, 1)
+
+        c2handle <- h5OpenGroup(ddhandle, "1")
+        on.exit(h5CloseGroup(c2handle), add=TRUE, after=FALSE)
+        d2handle <- h5OpenDataSet(c2handle, "data")
+        on.exit(h5CloseDataSet(d2handle), add=TRUE, after=FALSE)
+        a2handle <- h5CreateAttribute(d2handle, "missing-value-placeholder", h5CreateIntegerType(32, TRUE), NULL)
+        on.exit(h5CloseAttribute(a2handle), add=TRUE, after=FALSE)
+        h5WriteAttribute(a2handle, 5L)
+
+        c3handle <- h5OpenGroup(ddhandle, "2")
+        on.exit(h5CloseGroup(c3handle), add=TRUE, after=FALSE)
+        d3handle <- h5OpenDataSet(c3handle, "data")
+        on.exit(h5CloseDataSet(d3handle), add=TRUE, after=FALSE)
+        a3handle <- h5CreateAttribute(d3handle, "missing-value-placeholder", h5CreateFloatType(64), NULL)
+        on.exit(h5CloseAttribute(a3handle), add=TRUE, after=FALSE)
+        h5WriteAttribute(a3handle, NaN)
+    })
 
     roundtrip <- readObject(tmp)
     expect_identical(roundtrip$a, c(NA, 2, 3))
@@ -334,17 +376,18 @@ test_that("lists correctly distinguish between scalars and length-1 vectors", {
     expect_equal(ll, reloaded2)
 
     # Checking that the values are indeed scalar.
-    fhandle <- rhdf5::H5Fopen(file.path(tmp2, "list_contents.h5"))
-    ghandle <- rhdf5::H5Gopen(fhandle, "simple_list")
-    dhandle <- rhdf5::H5Gopen(ghandle, "data")
+    fhandle <- h5OpenFile(file.path(tmp2, "list_contents.h5"))
+    on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
+    ghandle <- h5OpenGroup(fhandle, "simple_list")
+    on.exit(h5CloseFile(ghandle), add=TRUE, after=FALSE)
+    dhandle <- h5OpenGroup(ghandle, "data")
+    on.exit(h5CloseFile(dhandle), add=TRUE, after=FALSE)
     peek_at_shape <- function(name) {
-        ihandle <- rhdf5::H5Gopen(dhandle, name)
-        on.exit(rhdf5::H5Gclose(ihandle), add=TRUE, after=FALSE)
-        xhandle <- rhdf5::H5Dopen(ihandle, "data")
-        on.exit(rhdf5::H5Dclose(xhandle), add=TRUE, after=FALSE)
-        shandle <- rhdf5::H5Dget_space(xhandle)
-        on.exit(rhdf5::H5Sclose(shandle), add=TRUE, after=FALSE)
-        rhdf5::H5Sget_simple_extent_dims(shandle)$size
+        ihandle <- h5OpenGroup(dhandle, name)
+        on.exit(h5CloseGroup(ihandle), add=TRUE, after=FALSE)
+        xhandle <- h5OpenDataSet(ihandle, "data")
+        on.exit(h5CloseDataSet(xhandle), add=TRUE, after=FALSE)
+        h5ReadDataSet(xhandle)$dims
     }
     expect_identical(peek_at_shape("0"), integer(0))
     expect_identical(peek_at_shape("1"), 1L)
