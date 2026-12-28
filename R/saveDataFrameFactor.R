@@ -25,10 +25,10 @@ setMethod("saveObject", "DataFrameFactor", function(x, path, ...) {
     dir.create(path)
     ofile <- file.path(path, "contents.h5")
 
-    fhandle <- H5Fcreate(ofile, "H5F_ACC_TRUNC")
-    on.exit(H5Fclose(fhandle), add=TRUE, after=FALSE)
-    ghandle <- H5Gcreate(fhandle, "data_frame_factor")
-    on.exit(H5Gclose(ghandle), add=TRUE, after=FALSE)
+    fhandle <- h5CreateFile(ofile)
+    on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
+    ghandle <- h5CreateGroup(fhandle, "data_frame_factor")
+    on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
 
     .simple_save_codes(ghandle, x)
     stuff <- levels(x)
