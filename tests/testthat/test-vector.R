@@ -1,88 +1,303 @@
 # library(testthat); library(alabaster.base); source("test-vector.R")
 
-test_that("vectors work correctly without names", {
+test_that("character vectors work correctly", {
     tmp <- tempfile()
-    dir.create(tmp, recursive=TRUE)
+    saveObject(LETTERS, tmp)
+    expect_identical(readAtomicVector(tmp), LETTERS)
 
-    input <- LETTERS
-    saveObject(input, file.path(tmp, "foo"))
-    expect_identical(readAtomicVector(file.path(tmp, "foo")), input)
+    # Now with some names.
+    copy <- LETTERS
+    names(copy) <- paste0("foo", seq_along(copy))
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
 
-    vals <- runif(25)
-    saveObject(vals, file.path(tmp, "bar"))
-    expect_equal(readAtomicVector(file.path(tmp, "bar")), vals)
+    # Throwing in some missing values.
+    copy <- LETTERS
+    copy[2] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
 
-    vals <- as.integer(rpois(99, 10))
-    saveObject(vals, file.path(tmp, "whee"))
-    expect_identical(readAtomicVector(file.path(tmp, "whee")), vals)
+    # Making it a little more complicated.
+    copy <- LETTERS
+    copy[2] <- NA
+    copy[10] <- "NA"
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
 
-    vals <- rbinom(1000, 1, 0.5) > 0
-    saveObject(vals, file.path(tmp, "stuff"))
-    expect_identical(readAtomicVector(file.path(tmp, "stuff")), vals)
-
-    vals <- c(Sys.Date(), Sys.Date() + 100, Sys.Date() - 100)
-    saveObject(vals, file.path(tmp, "blah"))
-    expect_identical(readAtomicVector(file.path(tmp, "blah")), vals)
+    # Works correctly with zero length.
+    tmp <- tempfile()
+    saveObject(character(), tmp)
+    expect_identical(readAtomicVector(tmp), character())
 })
 
-test_that("vectors work correctly with names", {
-    vals <- setNames(runif(26), LETTERS)
-
+test_that("integer vectors work correctly", {
+    input <- sample(10000, 1000, replace=TRUE) 
     tmp <- tempfile()
-    saveObject(vals, tmp)
-    expect_equal(readAtomicVector(tmp), vals)
+    saveObject(input, tmp)
+    expect_identical(readAtomicVector(tmp), input)
+
+    # Now with some names.  
+    copy <- input
+    names(copy) <- paste0("THINGY-", sample(length(copy)))
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
+
+    # Injecting NAs.
+    copy <- input
+    copy[20] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
+
+    # Making it a little more complicated.
+    copy <- input
+    copy[14] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    local({
+        fhandle <- h5OpenFile(file.path(tmp, "contents.h5"), read.only=FALSE)
+        on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
+        ghandle <- h5OpenGroup(fhandle, "atomic_vector")
+        on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
+        dhandle <- h5OpenDataSet(ghandle, "values")
+        on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
+        alabaster.base:::h5_delete_dataset_attribute(dhandle, "missing-value-placeholder")
+    })
+    refined <- as.numeric(input)
+    refined[14] <- -2^31
+    expect_identical(readAtomicVector(tmp), refined)
+
+    # Empty vector.
+    tmp <- tempfile()
+    saveObject(integer(), tmp)
+    expect_identical(readAtomicVector(tmp), integer())
 })
 
-test_that("vectors preserve date-times as strings", {
-    vals <- c(Sys.time(), Sys.time() + 100, Sys.time() - 100)
-
+test_that("double vectors work correctly", {
+    input <- runif(5000)
     tmp <- tempfile()
-    dir.create(tmp)
+    saveObject(input, tmp)
+    expect_identical(readAtomicVector(tmp), input)
 
-    saveObject(vals, file.path(tmp, "gunk"))
-    reloaded <- readAtomicVector(file.path(tmp, "gunk"))
-    expect_s3_class(reloaded, "Rfc3339")
-    expect_true(all(abs(as.POSIXct(reloaded) - vals) < 1)) # sub-second resolution on the strings.
+    # Now with some names.  
+    copy <- input
+    names(copy) <- paste0("x", sample(length(copy)))
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
 
-    saveObject(reloaded, file.path(tmp, "foo"))
-    expect_identical(readAtomicVector(file.path(tmp, "foo")), reloaded)
+    # Injecting NAs.
+    copy <- input
+    copy[20] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
+
+    # Making it a little more complicated.
+    copy <- input
+    copy[14] <- NA
+    copy[101] <- NaN
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
+
+    # Empty vector.
+    tmp <- tempfile()
+    saveObject(double(), tmp)
+    expect_identical(readAtomicVector(tmp), double())
 })
 
-test_that("vectors convert package versions to strings", {
-    vals <- as.package_version(c("1.0", "1.0.0", "1.2.1"))
-
+test_that("logical vectors work correctly", {
+    input <- rbinom(2000, 1, 0.5) > 0
     tmp <- tempfile()
-    dir.create(tmp)
+    saveObject(input, tmp)
+    expect_identical(readAtomicVector(tmp), input)
 
-    saveObject(vals, file.path(tmp, "gunk"))
-    reloaded <- readAtomicVector(file.path(tmp, "gunk"))
-    expect_identical(reloaded, as.character(vals))
+    # Now with some names.  
+    copy <- input
+    names(copy) <- paste0("foo", sample(length(copy)))
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
+
+    # Injecting NAs.
+    copy <- input
+    copy[1000] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
+
+    # Empty vector.
+    tmp <- tempfile()
+    saveObject(logical(), tmp)
+    expect_identical(readAtomicVector(tmp), logical())
+})
+
+test_that("date vectors work correctly", {
+    input <- Sys.Date() + round(runif(1000, -1000, 1000))
+    expect_s3_class(input, "Date")
+    tmp <- tempfile()
+    saveObject(input, tmp)
+    expect_identical(readAtomicVector(tmp), input)
+
+    # Now with some names.  
+    copy <- input
+    names(copy) <- paste0("blah-", sample(length(copy)))
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
+
+    # Injecting NAs.
+    copy <- input
+    copy[1000] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
+
+    # Empty vector.
+    tmp <- tempfile()
+    empty <- as.Date(character())
+    saveObject(empty, tmp)
+    expect_identical(readAtomicVector(tmp), empty)
+})
+
+test_that("POSIXct vectors work correctly", {
+    check_datetime <- function(reloaded, original) {
+        expect_s3_class(reloaded, "Rfc3339")
+        expect_true(all(abs(as.POSIXct(reloaded) - original) < 1, na.rm=TRUE)) # sub-second resolution on the strings.
+        expect_identical(names(reloaded), names(original))
+        expect_identical(is.na(reloaded), is.na(original))
+    }
+
+    input <- Sys.time() + runif(1000, -100000, 1000000)
+    tmp <- tempfile()
+    saveObject(input, tmp)
+    check_datetime(readAtomicVector(tmp), input)
+
+    # Now with some names.  
+    copy <- input
+    names(copy) <- paste0("time_", sample(length(copy)))
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    check_datetime(readAtomicVector(tmp), copy)
+
+    # Injecting NAs.
+    copy <- input
+    copy[999] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    check_datetime(readAtomicVector(tmp), copy)
+
+    # Empty vector.
+    tmp <- tempfile()
+    empty <- input[0]
+    saveObject(empty, tmp)
+    check_datetime(readAtomicVector(tmp), empty)
+})
+
+test_that("POSIXlt vectors work correctly", {
+    check_datetime <- function(reloaded, original) {
+        expect_s3_class(reloaded, "Rfc3339")
+        expect_true(all(abs(as.POSIXct(reloaded) - original) < 1, na.rm=TRUE)) # sub-second resolution on the strings.
+        expect_identical(names(reloaded), names(original))
+        expect_identical(is.na(reloaded), is.na(original))
+    }
+
+    input <- as.POSIXlt(Sys.time() + runif(1000, -100000, 1000000))
+    tmp <- tempfile()
+    saveObject(input, tmp)
+    check_datetime(readAtomicVector(tmp), input)
+
+    # Now with some names.  
+    copy <- input
+    names(copy) <- paste0("day_", sample(length(copy)))
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    check_datetime(readAtomicVector(tmp), copy)
+
+    # Injecting NAs.
+    copy <- input
+    copy[999] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    check_datetime(readAtomicVector(tmp), copy)
+
+    # Empty vector.
+    tmp <- tempfile()
+    empty <- input[0]
+    saveObject(empty, tmp)
+    check_datetime(readAtomicVector(tmp), empty)
+})
+
+test_that("version vectors work correctly", {
+    vals <- c("1.0", "1.0.0", "1.2.1")
+    input <- as.package_version(vals)
+    tmp <- tempfile()
+    saveObject(input, tmp)
+    expect_identical(readAtomicVector(tmp), vals)
+
+    # Now with some names.  
+    copy <- input
+    names(copy) <- paste0("v", sample(length(copy)))
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), as.character(copy))
+
+    # Injecting NAs.
+    copy <- input
+    copy[1] <- NA_character_
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), as.character(copy))
+
+    # Empty vector.
+    tmp <- tempfile()
+    empty <- input[0]
+    saveObject(empty, tmp)
+    expect_identical(readAtomicVector(tmp), vals[0])
 })
 
 test_that("vectors work in VLS mode", {
+    input <- c("A", "BC", "DEFG", "HIJKL", "MNOP", "QRS", "TU", "V")
     tmp <- tempfile()
-    dir.create(tmp)
+    saveObject(input, tmp, character.vls=TRUE)
+    expect_identical(readAtomicVector(tmp), input)
 
-    x <- c("A", "BC", "DEFG", "HIJKL", "MNOP", "QRS", "TU", "V")
-    saveObject(x, file.path(tmp, "basic"), character.vls=TRUE)
-    reloaded <- readAtomicVector(file.path(tmp, "basic")) 
-    expect_identical(x, reloaded)
+    # Works with names.
+    copy <- input
+    names(copy) <- seq_along(copy)
+    tmp <- tempfile()
+    saveObject(copy, tmp, character.vls=TRUE)
+    expect_identical(readAtomicVector(tmp), copy)
 
-    y <- x
-    y[2] <- NA
-    saveObject(y, file.path(tmp, "with_missing"), character.vls=TRUE)
-    reloaded <- readAtomicVector(file.path(tmp, "with_missing")) 
-    expect_identical(y, reloaded)
+    # Works with NAs.
+    copy <- input
+    copy[2] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp, character.vls=TRUE)
+    expect_identical(readAtomicVector(tmp), copy)
 
-    y <- x
-    names(y) <- seq_along(y)
-    saveObject(y, file.path(tmp, "named"), character.vls=TRUE)
-    reloaded <- readAtomicVector(file.path(tmp, "named")) 
-    expect_identical(y, reloaded)
+    # A bit more complicated, again.
+    copy <- input
+    copy[2] <- "NA"
+    copy[6] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp, character.vls=TRUE)
+    expect_identical(readAtomicVector(tmp), copy)
 
-    y <- x
-    y[4] <- strrep("HIJKL", 100)
-    saveObject(y, file.path(tmp, "auto"), character.vls=NULL)
-    reloaded <- readAtomicVector(file.path(tmp, "auto")) 
-    expect_identical(y, reloaded)
+    # Empty vector.
+    tmp <- tempfile()
+    saveObject(character(0), tmp, character.vls=TRUE)
+    expect_identical(readAtomicVector(tmp), character(0))
+
+    # Auto-detection works correctly.
+    copy <- input
+    copy[4] <- strrep("HIJKL", 100)
+    tmp <- tempfile()
+    saveObject(copy, tmp, character.vls=NULL)
+    expect_identical(readAtomicVector(tmp), copy)
 })
