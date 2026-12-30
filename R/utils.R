@@ -35,11 +35,10 @@
                 }
             }
         }
-    }
 
-    if (!is.null(placeholder)) {
         x[contains.na] <- placeholder
     }
+
     list(x = x, placeholder = placeholder)
 }
 
@@ -133,66 +132,120 @@
 ######################################
 
 .cast_vector_to_boolean <- function(contents, missing.placeholder) {
-    if (!is.null(missing.placeholder)) {
-        if (!is.na(missing.placeholder)) {
-            forcibly.fix <- is.na(contents) # any existing 'NA/NaN' values are non-0, and thus truthy.
-            contents[which(contents == missing.placeholder)] <- NA
+    # 'contents' is expected to be integer, or a double-precision vector containing integer values only.
+    # The latter may occur when reading HDF5 datasets with large integer types (i.e., beyond R's typical 32-bit signed integer).
+    # 'missing.placeholder' should have the same type as 'contents'.
+
+    if (is.integer(contents)) {
+        if (!is.null(missing.placeholder)) {
+            stopifnot(typeof(contents) == typeof(missing.placeholder))
+            if (!is.na(missing.placeholder)) {
+                forcibly.fix <- is.na(contents) # any existing NA values are non-0, and thus truthy.
+                contents[which(contents == missing.placeholder)] <- NA
+                contents[forcibly.fix] <- TRUE
+            } else {
+                forcibly.fix <- logical()
+            }
+        } else {
+            forcibly.fix <- is.na(contents)
+        }
+        if (any(forcibly.fix)) {
             contents[forcibly.fix] <- TRUE
         }
+
+    } else if (is.double(contents)) {
+        # No need to worry about NA/NaN's here, as a double-precision vector should only have integer values.
+        if (!is.null(missing.placeholder)) {
+            stopifnot(typeof(contents) == typeof(missing.placeholder))
+            contents[contents == missing.placeholder] <- NA
+        }
+
     } else {
-        contents[is.na(contents)] <- TRUE
+        stop("unsupported type '", typeof(contents), "' when casting HDF5 contents to a boolean vector")
     }
+
     as.logical(contents)
 }
 
 .cast_vector_to_integer <- function(contents, missing.placeholder) {
-    if (!is.null(missing.placeholder)) {
-        if (!is.na(missing.placeholder)) {
-            forcibly.fix <- is.na(contents)
-            contents[which(contents == missing.placeholder)] <- NA
-            if (any(forcibly.fix)) {
-                contents <- as.double(contents)
-                contents[forcibly.fix] <- -2^31
-            }
-        } else if (is.double(contents)) {
-            contents[is.na(contents)] <- NA_real_ # just making sure it's NA and not NaN.
-        }
+    # 'contents' is expected to be integer, or a double-precision vector containing integer values only.
+    # The latter may occur when reading HDF5 datasets with large integer types (i.e., beyond R's typical 32-bit signed integer).
+    # 'missing.placeholder' should have the same type as 'contents'.
 
-        if (is.double(contents)) {
-            # Exclude equality to 2^31 as R reserves that for NA_integer_.
-            if (all(contents > -2^31, na.rm=TRUE) && all(contents < 2^31, na.rm=TRUE)) {
-                contents <- as.integer(contents)
+    if (is.integer(contents)) {
+        if (!is.null(missing.placeholder)) {
+            stopifnot(typeof(contents) == typeof(missing.placeholder))
+            if (!is.na(missing.placeholder)) {
+                forcibly.fix <- is.na(contents)
+                contents[which(contents == missing.placeholder)] <- NA_integer_
+            } else {
+                forcibly.fix <- logical() 
             }
         } else {
+            forcibly.fix <- is.na(contents)
+        }
+        if (any(forcibly.fix)) {
+            contents <- as.double(contents)
+            contents[forcibly.fix] <- -2^31
+        }
+
+    } else if (is.double(contents)) {
+        # No need to worry about NA/NaN's here, as this double-precision vector should only have integer values.
+        if (!is.null(missing.placeholder)) {
+            stopifnot(typeof(contents) == typeof(missing.placeholder))
+            contents[contents == missing.placeholder] <- NA_real_
+        }
+
+        # Seeing if we can coerce it to an R's integer, in case HDF5's large integer type was overkill.
+        # We exclude equality to 2^31 as R reserves that for NA_integer_.
+        if (all(contents > -2^31, na.rm=TRUE) && all(contents < 2^31, na.rm=TRUE)) { 
             contents <- as.integer(contents)
         }
 
     } else {
-        forcibly.fix <- is.na(contents)
-        if (any(forcibly.fix)) {
-            contents <- as.double(contents)
-            contents[forcibly.fix] <- -2^31
-        } else if (is.double(contents)) {
-            if (all(contents > -2^31, na.rm=TRUE) && all(contents < 2^31, na.rm=TRUE)) {
-                contents <- as.integer(contents)
-            }
-        } else {
-            contents <- as.integer(contents)
-        }
+        stop("unsupported type '", typeof(contents), "' when casting HDF5 contents to an integer vector")
     }
 
     contents
 }
 
 .cast_vector_to_number <- function(contents, missing.placeholder) {
-    if (!is.null(missing.placeholder)) {
-        if (!is.na(missing.placeholder)) {
-            contents[which(contents == missing.placeholder)] <- NA
+    # 'contents' is expected to be integer or double.
+    # The former may occur when a floating-point dataset contains only integers and the writer decided to use a HDF5 integer type.
+    # 'missing.placeholder' should have the same type as 'contents'.
+
+    if (is.integer(contents)) {
+        if (!is.null(missing.placeholder)) {
+            stopifnot(typeof(contents) == typeof(missing.placeholder))
+            if (!is.na(missing.placeholder)) {
+                forcibly.fix <- is.na(contents)
+                contents[which(contents == missing.placeholder)] <- NA_integer_
+            } else {
+                forcibly.fix <- FALSE
+            }
         } else {
-            contents[is.na(contents)] <- NA # just making sure it's NA and not NaN.
+            forcibly.fix <- is.na(contents)
         }
+        contents <- as.double(contents)
+        if (any(forcibly.fix)) {
+            contents[forcibly.fix] <- -2^31
+        }
+
+    } else if (is.double(contents)) {
+        if (!is.null(missing.placeholder)) {
+            stopifnot(typeof(contents) == typeof(missing.placeholder))
+            if (!is.na(missing.placeholder)) {
+                contents[which(contents == missing.placeholder)] <- NA_real_
+            } else {
+                contents[is.na(contents)] <- NA_real_ # just making sure it's NA and not NaN.
+            }
+        }
+
+    } else {
+        stop("unsupported type '", typeof(contents), "' when casting HDF5 contents to an number vector")
     }
-    as.double(contents)
+
+    contents
 }
 
 .cast_vector_to_string <- function(contents, missing.placeholder, format) {
