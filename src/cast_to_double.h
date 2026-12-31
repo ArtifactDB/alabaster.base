@@ -6,6 +6,8 @@
 
 #include "sanisizer/sanisizer.hpp"
 
+#include "utils.h"
+
 template<typename Integer_>
 double cast_to_double(const Integer_ val) {
     if (val < 0) {

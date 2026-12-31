@@ -186,7 +186,7 @@
         }
         if (any(forcibly.fix)) {
             contents <- as.double(contents)
-            contents[forcibly.fix] <- -2^31
+            contents[forcibly.fix] <- report_na_integer_as_double()
         }
 
     } else if (is.double(contents)) {
@@ -197,8 +197,8 @@
         }
 
         # Seeing if we can coerce it to an R's integer, in case HDF5's large integer type was overkill.
-        # We exclude equality to 2^31 as R reserves that for NA_integer_.
-        if (all(contents > -2^31, na.rm=TRUE) && all(contents < 2^31, na.rm=TRUE)) { 
+        # We assume that there are no further integers below NA_INTEGER.
+        if (all(contents > report_na_integer_as_double(), na.rm=TRUE) && all(contents <= .Machine$integer.max, na.rm=TRUE)) { 
             contents <- as.integer(contents)
         }
 
@@ -228,7 +228,7 @@
         }
         contents <- as.double(contents)
         if (any(forcibly.fix)) {
-            contents[forcibly.fix] <- -2^31
+            contents[forcibly.fix] <- report_na_integer_as_double()
         }
 
     } else if (is.double(contents)) {

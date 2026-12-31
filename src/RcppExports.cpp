@@ -408,6 +408,15 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// report_na_integer_as_double
+double report_na_integer_as_double();
+RcppExport SEXP _alabaster_base_report_na_integer_as_double() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    rcpp_result_gen = Rcpp::wrap(report_na_integer_as_double());
+    return rcpp_result_gen;
+END_RCPP
+}
 // validate
 Rcpp::RObject validate(std::string path, Rcpp::RObject metadata);
 RcppExport SEXP _alabaster_base_validate(SEXP pathSEXP, SEXP metadataSEXP) {
@@ -576,6 +585,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_alabaster_base_not_rfc3339", (DL_FUNC) &_alabaster_base_not_rfc3339, 1},
     {"_alabaster_base_load_list_hdf5", (DL_FUNC) &_alabaster_base_load_list_hdf5, 3},
     {"_alabaster_base_load_list_json", (DL_FUNC) &_alabaster_base_load_list_json, 3},
+    {"_alabaster_base_report_na_integer_as_double", (DL_FUNC) &_alabaster_base_report_na_integer_as_double, 0},
     {"_alabaster_base_validate", (DL_FUNC) &_alabaster_base_validate, 2},
     {"_alabaster_base_register_validate_function", (DL_FUNC) &_alabaster_base_register_validate_function, 3},
     {"_alabaster_base_deregister_validate_function", (DL_FUNC) &_alabaster_base_deregister_validate_function, 1},

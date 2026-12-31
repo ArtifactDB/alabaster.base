@@ -310,17 +310,19 @@ test_that("cast vector to boolean (misc)", {
 
 #####################################
 
+na_int_as_double <- alabaster.base:::report_na_integer_as_double()
+
 test_that("cast vector to integer (from integer)", {
     input <- as.integer(sample(100000, 1000, replace=TRUE)) * sample(c(-1L, 1L), 1000, replace=TRUE)
     out <- alabaster.base:::.cast_vector_to_integer(input, NULL)
     expect_identical(out, input)
 
-    # No placeholder, but NA is present and needs to be treated as -2^31.
+    # No placeholder, but NA_integer_ is present and needs to be converted to its actual value.
     copy <- input
     copy[10] <- copy[900] <- NA_integer_
     out <- alabaster.base:::.cast_vector_to_integer(copy, NULL)
     expected <- as.double(input)
-    expected[10] <- expected[900] <- -2^31
+    expected[10] <- expected[900] <- na_int_as_double
     expect_identical(out, expected)
     expect_type(out, "double")
 
@@ -338,13 +340,13 @@ test_that("cast vector to integer (from integer)", {
     out <- alabaster.base:::.cast_vector_to_integer(copy, NA_integer_)
     expect_identical(out, copy)
 
-    # Non-NA placeholder supplied and there are existing NAs, i.e., -2^31.
+    # Non-NA placeholder supplied and there are existing NAs that need to be converted to their numeric values.
     copy <- input
     copy[95:99] <- NA_integer_ 
     copy[100:105] <- 100L
     out <- alabaster.base:::.cast_vector_to_integer(copy, 100L)
     expected <- input
-    expected[95:99] <- -2^31
+    expected[95:99] <- na_int_as_double
     expected[100:105] <- NA_real_ 
     expect_identical(out, expected)
 })
@@ -358,7 +360,7 @@ test_that("cast vector to integer (from double)", {
 
     # No placeholder, now with large numbers.
     copy <- as.double(input)
-    copy[200] <- 2^31
+    copy[200] <- .Machine$integer.max + 1
     out <- alabaster.base:::.cast_vector_to_integer(copy, NULL)
     expect_identical(out, copy)
 
@@ -373,7 +375,7 @@ test_that("cast vector to integer (from double)", {
     # Any placeholder, with large numbers.
     copy <- as.double(input)
     copy[1:10 * 100] <- 50
-    copy[250] <- -2^31
+    copy[250] <- -.Machine$integer.max - 1
     out <- alabaster.base:::.cast_vector_to_integer(copy, 50)
     expected <- copy
     expected[1:10 * 100] <- NA_integer_
@@ -397,12 +399,12 @@ test_that("cast vector to number (from integer)", {
     out <- alabaster.base:::.cast_vector_to_number(input, NULL)
     expect_identical(out, as.double(input))
 
-    # No placeholder, but NA is present and needs to be treated as -2^31.
+    # No placeholder, but NA_integer is present and needs to be treated as its actual value.
     copy <- input
     copy[10] <- copy[900] <- NA_integer_ 
     out <- alabaster.base:::.cast_vector_to_number(copy, NULL)
     expected <- as.double(input)
-    expected[10] <- expected[900] <- -2^31
+    expected[10] <- expected[900] <- na_int_as_double
     expect_identical(out, expected)
 
     # Non-NA placeholder supplied. 
@@ -419,13 +421,13 @@ test_that("cast vector to number (from integer)", {
     out <- alabaster.base:::.cast_vector_to_number(copy, NA_integer_)
     expect_identical(out, as.double(copy))
 
-    # Non-NA placeholder supplied and there are existing NAs, i.e., -2^31.
+    # Non-NA placeholder supplied and there are existing NAs that need to be converted to their actual values.
     copy <- input
     copy[99:105] <- NA_integer_
     copy[110:120] <- 100L
     out <- alabaster.base:::.cast_vector_to_number(copy, 100L)
     expected <- as.double(input)
-    expected[99:105] <- -2^31
+    expected[99:105] <- na_int_as_double
     expected[110:120] <- NA_real_ 
     expect_identical(out, expected)
 })

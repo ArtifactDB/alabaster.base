@@ -141,6 +141,10 @@ load_list_json <- function(file, obj, parallel) {
     .Call(`_alabaster_base_load_list_json`, file, obj, parallel)
 }
 
+report_na_integer_as_double <- function() {
+    .Call(`_alabaster_base_report_na_integer_as_double`)
+}
+
 validate <- function(path, metadata) {
     .Call(`_alabaster_base_validate`, path, metadata)
 }
