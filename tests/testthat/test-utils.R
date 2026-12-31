@@ -514,3 +514,36 @@ test_that("cast vector to string (misc)", {
     out <- alabaster.base:::.cast_vector_to_string(character(), NULL, NULL)
     expect_identical(out, character())
 })
+
+#####################################
+
+test_that("small integer casts to double", {
+    expect_identical(alabaster.base:::test_cast_to_double("0", big=FALSE, sign=TRUE), 0)
+    expect_identical(alabaster.base:::test_cast_to_double("2147483647", big=FALSE, sign=TRUE), 2147483647)
+    expect_identical(alabaster.base:::test_cast_to_double("-2147483648", big=FALSE, sign=TRUE), -2147483648)
+
+    expect_identical(alabaster.base:::test_cast_to_double("0", big=FALSE, sign=FALSE), 0)
+    expect_identical(alabaster.base:::test_cast_to_double("2147483648", big=FALSE, sign=FALSE), 2147483648)
+    expect_identical(alabaster.base:::test_cast_to_double("4294967295", big=FALSE, sign=FALSE), 4294967295)
+})
+
+test_that("large integer casts to double", {
+    library(testthat)
+    expect_identical(alabaster.base:::test_cast_to_double("0", big=TRUE, sign=TRUE), 0)
+    expect_identical(alabaster.base:::test_cast_to_double("9007199254740992", big=TRUE, sign=TRUE), 9007199254740992)
+    expect_identical(alabaster.base:::test_cast_to_double("-9007199254740992", big=TRUE, sign=TRUE), -9007199254740992)
+
+    expect_error(alabaster.base:::test_cast_to_double("9007199254740993", big=TRUE, sign=TRUE), "cannot be exactly represented")
+    expect_error(alabaster.base:::test_cast_to_double("-9007199254740993", big=TRUE, sign=TRUE), "cannot be exactly represented")
+    expect_identical(alabaster.base:::test_cast_to_double("9007199254740994", big=TRUE, sign=TRUE), 9007199254740994) # i.e., 2^53 + 2
+    expect_identical(alabaster.base:::test_cast_to_double("-9007199254740994", big=TRUE, sign=TRUE), -9007199254740994)
+    expect_error(alabaster.base:::test_cast_to_double("1152921504606847104", big=TRUE, sign=TRUE), "cannot be exactly represented") # i.e., 2^60 + 2^7 
+    expect_identical(alabaster.base:::test_cast_to_double("1152921504606847232", big=TRUE, sign=TRUE), 1152921504606847232) #i.e., 2^60 + 2^8
+
+    expect_identical(alabaster.base:::test_cast_to_double("0", big=TRUE, sign=FALSE), 0)
+    expect_identical(alabaster.base:::test_cast_to_double("9007199254740992", big=TRUE, sign=FALSE), 9007199254740992)
+    expect_error(alabaster.base:::test_cast_to_double("9007199254740993", big=TRUE, sign=FALSE), "cannot be exactly represented")
+    expect_identical(alabaster.base:::test_cast_to_double("9007199254740994", big=TRUE, sign=FALSE), 9007199254740994)
+    expect_error(alabaster.base:::test_cast_to_double("1152921504606847104", big=TRUE, sign=FALSE), "cannot be exactly represented") # i.e., 2^60 + 2^7 
+    expect_identical(alabaster.base:::test_cast_to_double("1152921504606847232", big=TRUE, sign=FALSE), 1152921504606847232) #i.e., 2^60 + 2^8
+})

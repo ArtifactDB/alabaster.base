@@ -374,6 +374,27 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// report_na_integer_as_double
+double report_na_integer_as_double();
+RcppExport SEXP _alabaster_base_report_na_integer_as_double() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    rcpp_result_gen = Rcpp::wrap(report_na_integer_as_double());
+    return rcpp_result_gen;
+END_RCPP
+}
+// test_cast_to_double
+double test_cast_to_double(std::string digits, bool big, bool sign);
+RcppExport SEXP _alabaster_base_test_cast_to_double(SEXP digitsSEXP, SEXP bigSEXP, SEXP signSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< std::string >::type digits(digitsSEXP);
+    Rcpp::traits::input_parameter< bool >::type big(bigSEXP);
+    Rcpp::traits::input_parameter< bool >::type sign(signSEXP);
+    rcpp_result_gen = Rcpp::wrap(test_cast_to_double(digits, big, sign));
+    return rcpp_result_gen;
+END_RCPP
+}
 // not_rfc3339
 Rcpp::LogicalVector not_rfc3339(Rcpp::CharacterVector x);
 RcppExport SEXP _alabaster_base_not_rfc3339(SEXP xSEXP) {
@@ -405,15 +426,6 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::List >::type obj(objSEXP);
     Rcpp::traits::input_parameter< bool >::type parallel(parallelSEXP);
     rcpp_result_gen = Rcpp::wrap(load_list_json(file, obj, parallel));
-    return rcpp_result_gen;
-END_RCPP
-}
-// report_na_integer_as_double
-double report_na_integer_as_double();
-RcppExport SEXP _alabaster_base_report_na_integer_as_double() {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    rcpp_result_gen = Rcpp::wrap(report_na_integer_as_double());
     return rcpp_result_gen;
 END_RCPP
 }
@@ -582,10 +594,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_alabaster_base_h5_write_dataset", (DL_FUNC) &_alabaster_base_h5_write_dataset, 4},
     {"_alabaster_base_h5_use_vls", (DL_FUNC) &_alabaster_base_h5_use_vls, 1},
     {"_alabaster_base_h5_write_vls_array", (DL_FUNC) &_alabaster_base_h5_write_vls_array, 8},
+    {"_alabaster_base_report_na_integer_as_double", (DL_FUNC) &_alabaster_base_report_na_integer_as_double, 0},
+    {"_alabaster_base_test_cast_to_double", (DL_FUNC) &_alabaster_base_test_cast_to_double, 3},
     {"_alabaster_base_not_rfc3339", (DL_FUNC) &_alabaster_base_not_rfc3339, 1},
     {"_alabaster_base_load_list_hdf5", (DL_FUNC) &_alabaster_base_load_list_hdf5, 3},
     {"_alabaster_base_load_list_json", (DL_FUNC) &_alabaster_base_load_list_json, 3},
-    {"_alabaster_base_report_na_integer_as_double", (DL_FUNC) &_alabaster_base_report_na_integer_as_double, 0},
     {"_alabaster_base_validate", (DL_FUNC) &_alabaster_base_validate, 2},
     {"_alabaster_base_register_validate_function", (DL_FUNC) &_alabaster_base_register_validate_function, 3},
     {"_alabaster_base_deregister_validate_function", (DL_FUNC) &_alabaster_base_deregister_validate_function, 1},

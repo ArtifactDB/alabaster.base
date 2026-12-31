@@ -129,6 +129,14 @@ h5_write_vls_array <- function(gptr, pointers_name, heap_name, x, raw_dim, compr
     .Call(`_alabaster_base_h5_write_vls_array`, gptr, pointers_name, heap_name, x, raw_dim, compress, raw_chunks, buffer_size)
 }
 
+report_na_integer_as_double <- function() {
+    .Call(`_alabaster_base_report_na_integer_as_double`)
+}
+
+test_cast_to_double <- function(digits, big, sign) {
+    .Call(`_alabaster_base_test_cast_to_double`, digits, big, sign)
+}
+
 not_rfc3339 <- function(x) {
     .Call(`_alabaster_base_not_rfc3339`, x)
 }
@@ -139,10 +147,6 @@ load_list_hdf5 <- function(file, name, obj) {
 
 load_list_json <- function(file, obj, parallel) {
     .Call(`_alabaster_base_load_list_json`, file, obj, parallel)
-}
-
-report_na_integer_as_double <- function() {
-    .Call(`_alabaster_base_report_na_integer_as_double`)
 }
 
 validate <- function(path, metadata) {
