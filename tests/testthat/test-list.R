@@ -182,6 +182,12 @@ test_that("IEEE special floats are supported in JSON", {
     tmp2 <- tempfile()
     saveObject(vals, tmp2, list.format = "hdf5")
     expect_identical(readObject(tmp), vals)
+
+    # Check specials work with scalars.
+    tmp <- tempfile()
+    alt <- list(Inf, I(NaN))
+    saveObject(alt, tmp)
+    expect_identical(readObject(tmp), alt)
 })
 
 test_that("we handle lists with NULLs", {

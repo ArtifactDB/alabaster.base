@@ -515,8 +515,11 @@ saveBaseListFormat <- (function() {
                     alt[inf & pos] <- list("Inf")
                     alt[inf & !pos] <- list("-Inf")
                 }
-                if (length(x) == 1L && is(x, "AsIs")) {
-                    alt <- I(alt[[1]]) # use [[]] to unlist any potential list.
+                if (length(x) == 1L) {
+                    alt <- alt[[1]] # use [[1]] to unlist any potential list.
+                    if (is(x, "AsIs")) {
+                        alt <- I(alt)
+                    }
                 }
                 formatted$values <- alt
             }
