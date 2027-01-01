@@ -72,7 +72,7 @@ setMethod("saveObject", "data.frame", function(x, path, DataFrame.character.vls=
         DataFrame.character.vls=DataFrame.character.vls,
         ...
     )
-    saveObjectFile(path, "data_frame", list(data_frame=list(version="1.0")))
+    saveObjectFile(path, "data_frame", list(data_frame=list(version="1.1")))
 })
 
 .write_df_hdf5 <- function(x, path, row.names, DataFrame.character.vls, ...) {

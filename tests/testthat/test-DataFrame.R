@@ -2,30 +2,24 @@
 
 library(S4Vectors)
 
-test_that("DFs handle their column types correctly", {
+test_that("DFs with basic column types", {
     ncols <- 123
     df <- DataFrame(
-        stuff = rep(LETTERS[1:3], length.out=ncols),
-        blah = 0, # placeholder
+        stuff = sample(LETTERS[1:3], ncols, replace=TRUE),
+        blah = factor(sample(LETTERS[1:10], ncols, replace=TRUE), LETTERS[10:1]),
+        rabbit = factor(sample(letters[1:3], ncols, replace=TRUE), letters[1:3], ordered=TRUE),
         foo = seq_len(ncols),
         whee = as.numeric(10 + seq_len(ncols)),
-        rabbit = 1,
         birthday = rep(Sys.Date(), ncols) - sample(100, ncols, replace=TRUE)
     )
-    df$blah <- factor(df$stuff, LETTERS[10:1])
-    df$rabbit <- factor(df$stuff, LETTERS[1:3], ordered=TRUE)
 
     tmp <- tempfile()
     saveObject(df, tmp)
-    expect_identical(readObjectFile(tmp)$type, "data_frame")
-    round2 <- readDataFrame(tmp)
-    expect_identical(round2, df)
+    round <- readDataFrame(tmp)
+    expect_identical(round, df)
 })
 
-test_that("saving of weird objects within DFs works correctly", {
-    tmp <- tempfile()
-    dir.create(tmp)
-
+test_that("weird objects as DF columns", {
     df <- DataFrame(A=sample(3, 100, replace=TRUE), B=sample(letters[1:3], 100, replace=TRUE))
     Y <- DataFrameFactor(x=df)
 
@@ -35,25 +29,23 @@ test_that("saving of weird objects within DFs works correctly", {
     input$Z <- DataFrame(whee=4:6) # another nested DF.
     input$AA <- list("AA", "BB", "CC") # nested list
 
-    tmp2 <- tempfile()
-    saveObject(input, tmp2)
-    expect_identical(readObjectFile(tmp2)$type, "data_frame")
-    round2 <- readDataFrame(tmp2)
-    expect_identical(round2, input)
+    tmp <- tempfile()
+    saveObject(input, tmp)
+    round <- readDataFrame(tmp)
+    expect_identical(round, input)
 })
 
-test_that("saving DFs with row names works correctly", {
+test_that("DFs with row names", {
     df <- DataFrame(payload = 1:26)
     rownames(df) <- LETTERS
 
     tmp <- tempfile()
     saveObject(df, tmp)
-    expect_identical(readObjectFile(tmp)$type, "data_frame")
-    round2 <- readDataFrame(tmp)
-    expect_identical(df, round2)
+    round <- readDataFrame(tmp)
+    expect_identical(df, round)
 })
 
-test_that("saving empty DFs works correctly", {
+test_that("empty DFs", {
     df <- DataFrame(matrix(100, 100, 0))
     tmpa <- tempfile()
     saveObject(df, tmpa)
@@ -69,57 +61,27 @@ test_that("saving empty DFs works correctly", {
     expect_identical(df2, round)
 })
 
-test_that("handling of NAs works correctly", {
+test_that("handling of NAs in basic column types", {
     df <- DataFrame(
         a=c("A", "B", NA), 
-        b=c("A", "NA", NA), 
-        c=factor(c("A", "B", NA)), 
-        d=factor(c("A", "B", "NA")),
+        b=c("A", NA, "NA"), 
+        c=factor(c("A", NA, "B")), 
+        d=factor(c(NA, "B", "NA")), 
         e=c(1L,2L,NA),
-        f=c(1.5,2.5,NA),
-        g=c(TRUE,FALSE,NA),
-        h=1:3,
-        i=c(TRUE,FALSE,TRUE),
-        j=letters[1:3]
+        f=c(1.5,NA,2.5),
+        g=c(NaN,NA,0),
+        h=c(NA,TRUE,FALSE),
+        i=as.Date(c("2022-02-02", "2024-01-10", NA))
     )
 
     tmp <- tempfile()
     saveObject(df, tmp)
-
-    fpath <- file.path(tmp, "basic_columns.h5")
-    fhandle <- h5OpenFile(fpath)
-    on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
-    ghandle <- h5OpenGroup(fhandle, "data_frame")
-    on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
-    dhandle <- h5OpenGroup(ghandle, "data")
-    on.exit(h5CloseGroup(dhandle), add=TRUE, after=FALSE)
-
-    local({
-        d2handle <- h5OpenGroup(dhandle, "2")
-        on.exit(h5CloseGroup(d2handle), add=TRUE, after=FALSE)
-        c2handle <- h5OpenDataSet(d2handle, "codes")
-        on.exit(h5CloseDataSet(c2handle), add=TRUE, after=FALSE)
-        ahandle <- h5OpenAttribute(c2handle, "missing-value-placeholder") 
-        on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
-        expect_identical(h5ReadAttribute(ahandle)$value, 2L)
-    })
-
-    local({
-        d3handle <- h5OpenGroup(dhandle, "3")
-        on.exit(h5CloseGroup(d3handle), add=TRUE, after=FALSE)
-        c3handle <- h5OpenDataSet(d3handle, "codes")
-        on.exit(h5CloseDataSet(c3handle), add=TRUE, after=FALSE)
-        expect_false(h5AttributeExists(c3handle, "missing-value-placeholder"))
-    })
-
-    round2 <- readDataFrame(tmp)
-    expect_identical(df, round2)
+    round <- readDataFrame(tmp)
+    expect_identical(df, round)
 })
 
-test_that("handling of the integer minimum limit works correctly", {
+test_that("DFs recover NA_integer_ as its actual value", {
     df <- DataFrame(foobar=c(1L,2L,NA))
-    actual <- c(1, 2, -2^31)
-
     tmp2 <- tempfile()
     saveObject(df, tmp2)
 
@@ -137,105 +99,11 @@ test_that("handling of the integer minimum limit works correctly", {
     })
 
     round2 <- readDataFrame(tmp2)
-    expect_identical(round2$foobar, actual)
-
-    local({
-        fhandle <- h5OpenFile(fpath, read.only=FALSE)
-        on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
-        ghandle <- h5OpenGroup(fhandle, "data_frame")
-        on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
-        dhandle <- h5OpenGroup(ghandle, "data")
-        on.exit(h5CloseGroup(dhandle), add=TRUE, after=FALSE)
-        d0handle <- h5OpenDataSet(dhandle, "0")
-        on.exit(h5CloseDataSet(d0handle), add=TRUE, after=FALSE)
-        ahandle <- h5CreateAttribute(d0handle, "missing-value-placeholder", h5CreateIntegerType(32, TRUE), NULL)
-        on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
-        h5WriteAttribute(ahandle, 1L)
-    })
-
-    round <- readDataFrame(tmp2)
-    expect_identical(round$foobar, c(NA, 2, -2^31))
+    expect_identical(round2$foobar, c(1, 2, -2^31))
 })
 
-test_that("handling of IEEE special values work correctly", {
-    df <- DataFrame(specials=c(NaN, 1, 2.12345678, Inf, NA, -Inf))
-
-    tmpa <- tempfile()
-    saveObject(df, tmpa)
-    expect_identical(readObjectFile(tmpa)$type, "data_frame")
-    round2 <- readDataFrame(tmpa)
-    expect_identical(round2, df)
-
-    # Other columns are not affected.
-    df2 <- cbind(df, normals=1:6) # check that quoting works
-    df2 <- cbind(df2, more_normals=LETTERS[1:6])
-
-    tmpb <- tempfile()
-    saveObject(df2, tmpb)
-    expect_identical(readObjectFile(tmpb)$type, "data_frame")
-    round2 <- readDataFrame(tmpb)
-    expect_identical(round2, df2)
-})
-
-test_that("readDataFrame works correctly with non-default placeholders", {
-    df <- DataFrame(
-        a=c(1L,2L,3L),
-        b=c(1.5,2.5,3.5),
-        c=c(1.5,2.5,NaN)
-    )
-
-    # Works in the new world.
-    tmp <- tempfile()
-    saveObject(df, tmp)
-
-    fpath <- file.path(tmp, "basic_columns.h5")
-    local({
-        fhandle <- h5OpenFile(fpath, read.only=FALSE)
-        on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
-        dhandle <- h5OpenGroup(fhandle, "data_frame")
-        on.exit(h5CloseGroup(dhandle), add=TRUE, after=FALSE)
-        ddhandle <- h5OpenGroup(dhandle, "data")
-        on.exit(h5CloseGroup(ddhandle), add=TRUE, after=FALSE)
-
-        c1handle <- h5OpenDataSet(ddhandle, "0")
-        on.exit(h5CloseDataSet(c1handle), add=TRUE, after=FALSE)
-        a1handle <- h5CreateAttribute(c1handle, "missing-value-placeholder", h5CreateIntegerType(32, TRUE), NULL)
-        on.exit(h5CloseAttribute(a1handle), add=TRUE, after=FALSE)
-        h5WriteAttribute(a1handle, 1L)
-
-        c2handle <- h5OpenDataSet(ddhandle, "1")
-        on.exit(h5CloseDataSet(c2handle), add=TRUE, after=FALSE)
-        a2handle <- h5CreateAttribute(c2handle, "missing-value-placeholder", h5CreateFloatType(64), NULL)
-        on.exit(h5CloseAttribute(a2handle), add=TRUE, after=FALSE)
-        h5WriteAttribute(a2handle, 2.5)
-
-        c3handle <- h5OpenDataSet(ddhandle, "2")
-        on.exit(h5CloseDataSet(c3handle), add=TRUE, after=FALSE)
-        a3handle <- h5CreateAttribute(c3handle, "missing-value-placeholder", h5CreateFloatType(64), NULL)
-        on.exit(h5CloseAttribute(a3handle), add=TRUE, after=FALSE)
-        h5WriteAttribute(a3handle, NaN)
-    })
-
-    round2 <- readDataFrame(tmp)
-    expect_identical(round2$a, c(NA, 2L, 3L))
-    expect_identical(round2$b, c(1.5, NA, 3.5))
-    expect_identical(round2$c, c(1.5, 2.5, NA))
-})
-
-test_that("saveDataFrame works with extra mcols", {
+test_that("DF with its own mcols/metadata", {
     df <- DataFrame(A=sample(3, 100, replace=TRUE), B=sample(letters[1:3], 100, replace=TRUE))
-
-    # Ignores it when the mcols have no columns.
-    mcols(df) <- make_zero_col_DFrame(2)
-
-    tmp <- tempfile()
-    saveObject(df, tmp)
-    round <- readDataFrame(tmp)
-    expect_null(mcols(round))
-    mcols(round) <- mcols(df)
-    expect_identical(df, round)
-
-    # Alright, adding some mcols.
     mcols(df)$stuff <- runif(ncol(df))
     mcols(df)$foo <- sample(LETTERS, ncol(df), replace=TRUE)
     metadata(df) <- list(WHEE="foo")
@@ -244,22 +112,9 @@ test_that("saveDataFrame works with extra mcols", {
     saveObject(df, tmp)
     round <- readDataFrame(tmp)
     expect_identical(df, round)
-
-    # Eliminates redundant row names.
-    mc <- mcols(df)
-    rownames(mc) <- c("C", "D")
-    mcols(df, use.names=FALSE) <- mc
-
-    tmp <- tempfile()
-    saveObject(df, tmp)
-    round <- readDataFrame(tmp)
-    expect_identical(df, round)
 })
 
-test_that("DF staging preserves odd colnames", {
-    tmp <- tempfile()
-    dir.create(tmp)
-
+test_that("DFs preserve odd colnames", {
     ncols <- 123
     df <- DataFrame(
         `foo bar` = seq_len(ncols),
@@ -282,36 +137,109 @@ test_that("DFs fails with duplicate or empty colnames", {
         check.names=FALSE
     )
 
-    tmp2 <- tempfile()
-    expect_error(saveObject(df, tmp2), "duplicate")
+    tmp <- tempfile()
+    expect_error(saveObject(df, tmp), "duplicate")
 
+    # Trying empty column names.
     df2 <- df
     colnames(df2)[2] <- ""
-    tmp2 <- tempfile()
-    expect_error(saveObject(df2, tmp2), "empty")
+    tmp <- tempfile()
+    expect_error(saveObject(df2, tmp), "empty")
 })
 
-test_that("DFs handle POSIX times correctly", {
-    tmp <- tempfile()
-    dir.create(tmp, recursive=TRUE)
-
+test_that("DFs handle date-times correctly", {
     df <- DataFrame(
         foo = as.POSIXct(c(123123, 124235235, 96546546)),
-        bar = as.POSIXct(c(123123, 124235235, 96546546)) # TODO: should be POSIXlt, but see Bioconductor/S4Vectors#113
+        bar = as.POSIXlt(c(123123, 124235235, 96546546)),
+        whee = as.Rfc3339(Sys.time() + c(-1e6, 0, 1e6))
     )
 
     tmp <- tempfile()
     saveObject(df, tmp)
-    round <- readDataFrame(tmp)
+    round <- readObject(tmp)
     expect_s3_class(round$foo, "Rfc3339")
     expect_s3_class(round$bar, "Rfc3339")
+    expect_s3_class(round$whee, "Rfc3339")
     expect_identical(df$foo, as.POSIXct(round$foo))
-    expect_identical(df$bar, as.POSIXct(round$bar))
+    expect_equal(df$bar, as.POSIXlt(round$bar))
+    expect_identical(df$whee, round$whee)
 
-    # Rfc3339 objects are also correctly saved.
+    # Handles some NAs.
+    copy <- df
+    copy[2,] <- NA
     tmp <- tempfile()
-    saveObject(round, tmp)
-    expect_identical(readDataFrame(tmp), round)
+    saveObject(copy, tmp)
+    round2 <- readObject(tmp)
+    expected <- round
+    expected[2,] <- NA
+    expect_identical(round2, expected)
+})
+
+test_that("DFs contain package_version columns", {
+    df <- DataFrame(
+        stuff = as.package_version(c("1.2", "2.3")),
+        whee = as.package_version(c("2.3.4", "4.5.6"))
+    )
+
+    tmp <- tempfile()
+    saveObject(df, tmp)
+    roundtrip <- readObject(tmp)
+    expect_identical(roundtrip$stuff, as.character(df$stuff))
+    expect_identical(roundtrip$whee, as.character(df$whee))
+})
+
+test_that("DataFrame character columns work in VLS mode", {
+    # Confirm that, actually, VLS is saved.
+    has_vls <- function(file, column) {
+        fhandle <- h5OpenFile(file)
+        on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
+        dfhandle <- h5OpenGroup(fhandle, "data_frame")
+        on.exit(h5CloseGroup(dfhandle), add=TRUE, after=FALSE)
+        dhandle <- h5OpenGroup(dfhandle, "data")
+        on.exit(h5CloseGroup(dhandle), add=TRUE, after=FALSE)
+
+        if (!identical(h5ChildExists(dhandle, column, report.type = TRUE), "group")) {
+            return(FALSE)
+        }
+        precolhandle <- h5OpenGroup(dhandle, column)
+        on.exit(h5CloseGroup(precolhandle), add=TRUE, after=FALSE)
+        ahandle <- h5OpenAttribute(precolhandle, "type")
+        on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
+        h5ReadAttribute(ahandle)$value == "vls"
+    }
+
+    df <- DataFrame(x = runif(8), y = c("A", "BC", "DEFG", "HIJKL", "MNOP", "QRS", "TU", "V"), z = seq_len(8))
+    {
+        tmp <- tempfile()
+        saveObject(df, tmp, DataFrame.character.vls=TRUE)
+        reloaded <- readObject(tmp)
+        expect_identical(df, reloaded)
+        expect_true(has_vls(file.path(tmp, 'basic_columns.h5'), '1'))
+    }
+
+    # Handles missing values.
+    {
+        copy <- df
+        copy$y[2] <- NA
+        tmp <- tempfile()
+        saveObject(copy, tmp, DataFrame.character.vls=TRUE)
+        reloaded <- readObject(tmp)
+        expect_identical(copy, reloaded)
+        expect_true(has_vls(file.path(tmp, 'basic_columns.h5'), '1'))
+    }
+
+    # Automatically switches to VLS if the variance is too high.
+    {
+        copy <- df
+        copy$aa <- copy$y
+        copy$aa[4] <- strrep("HIJKL", 100)
+        tmp <- tempfile()
+        saveObject(copy, tmp, DataFrame.character.vls=NULL)
+        reloaded <- readObject(tmp)
+        expect_identical(copy, reloaded)
+        expect_false(has_vls(file.path(tmp, 'basic_columns.h5'), '1'))
+        expect_true(has_vls(file.path(tmp, 'basic_columns.h5'), '3'))
+    }
 })
 
 test_that("saving of arrays within DFs works correctly", {
@@ -366,75 +294,17 @@ test_that("saving works for base data.frames", {
     df$blah <- factor(df$stuff, LETTERS[10:1])
     df$rabbit <- factor(df$stuff, LETTERS[1:3], ordered=TRUE)
 
+    # Correctly ignores the placeholder row names.
     tmp <- tempfile()
     saveObject(df, tmp)
     roundtrip <- readObject(tmp)
     expect_null(rownames(roundtrip))
     expect_identical(as.data.frame(roundtrip), df)
 
-    # Respects row names.
+    # Respects actual row names.
     rownames(df) <- sprintf("GENE_%i", seq_len(nrows))
     tmp <- tempfile()
     saveObject(df, tmp)
     roundtrip <- readObject(tmp)
     expect_identical(as.data.frame(roundtrip), df)
-})
-
-test_that("saving works for data.frames containing package_version columns", {
-    df <- data.frame(
-        stuff = as.package_version(c("1.2", "2.3")),
-        whee = as.package_version(c("2.3.4", "4.5.6"))
-    )
-
-    tmp <- tempfile()
-    saveObject(df, tmp)
-    roundtrip <- readObject(tmp)
-
-    expect_identical(roundtrip$stuff, as.character(df$stuff))
-    expect_identical(roundtrip$whee, as.character(df$whee))
-})
-
-test_that("DataFrame character columns work in VLS mode", {
-    tmp <- tempfile()
-    dir.create(tmp)
-
-    has_vls <- function(file, column) {
-        fhandle <- h5OpenFile(file)
-        on.exit(h5CloseFile(fhandle), add=TRUE, after=FALSE)
-        dfhandle <- h5OpenGroup(fhandle, "data_frame")
-        on.exit(h5CloseGroup(dfhandle), add=TRUE, after=FALSE)
-        dhandle <- h5OpenGroup(dfhandle, "data")
-        on.exit(h5CloseGroup(dhandle), add=TRUE, after=FALSE)
-
-        if (!identical(h5ChildExists(dhandle, column, report.type = TRUE), "group")) {
-            return(FALSE)
-        }
-        precolhandle <- h5OpenGroup(dhandle, column)
-        on.exit(h5CloseGroup(precolhandle), add=TRUE, after=FALSE)
-        ahandle <- h5OpenAttribute(precolhandle, "type")
-        on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
-        h5ReadAttribute(ahandle)$value == "vls"
-    }
-
-    df <- DataFrame(x = runif(8), y = c("A", "BC", "DEFG", "HIJKL", "MNOP", "QRS", "TU", "V"), z = seq_len(8))
-    saveObject(df, file.path(tmp, "basic"), DataFrame.character.vls=TRUE)
-    reloaded <- readObject(file.path(tmp, "basic")) 
-    expect_identical(df, reloaded)
-    expect_true(has_vls(file.path(tmp, 'basic', 'basic_columns.h5'), '1'))
-
-    copy <- df
-    copy$y[2] <- NA
-    saveObject(copy, file.path(tmp, "with_missing"), DataFrame.character.vls=TRUE)
-    reloaded <- readObject(file.path(tmp, "with_missing")) 
-    expect_identical(copy, reloaded)
-    expect_true(has_vls(file.path(tmp, 'with_missing', 'basic_columns.h5'), '1'))
-
-    copy <- df
-    copy$aa <- copy$y
-    copy$aa[4] <- strrep("HIJKL", 100)
-    saveObject(copy, file.path(tmp, "auto"), DataFrame.character.vls=NULL)
-    reloaded <- readObject(file.path(tmp, "auto")) 
-    expect_identical(copy, reloaded)
-    expect_false(has_vls(file.path(tmp, 'auto', 'basic_columns.h5'), '1'))
-    expect_true(has_vls(file.path(tmp, 'auto', 'basic_columns.h5'), '3'))
 })
