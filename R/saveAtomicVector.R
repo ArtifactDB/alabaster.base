@@ -27,7 +27,7 @@
 #' @name saveAtomicVector
 NULL
 
-.save_numeric_vector <- function(x, path, type.name, dtype, placeholder.transform) {
+.save_numeric_vector <- function(x, path, type.name, dtype, placeholder, names) {
     dir.create(path)
     ofile <- file.path(path, "contents.h5")
 
@@ -36,16 +36,15 @@ NULL
     ghandle <- h5CreateGroup(fhandle, "atomic_vector")
     on.exit(h5CloseGroup(ghandle), add=TRUE, after=FALSE)
 
-    transformed <- placeholder.transform(x)
     dhandle <- h5CreateDataSet(ghandle, "values", dtype, length(x))
     on.exit(h5CloseDataSet(dhandle), add=TRUE, after=FALSE)
-    h5WriteDataSet(dhandle, transformed$x)
+    h5WriteDataSet(dhandle, x)
 
-    if (!is.null(transformed$placeholder)) {
+    if (!is.null(placeholder)) {
         local({
             ahandle <- h5CreateAttribute(dhandle, "missing-value-placeholder", dtype, NULL)
             on.exit(h5CloseAttribute(ahandle), add=TRUE, after=FALSE)
-            h5WriteAttribute(ahandle, transformed$placeholder)
+            h5WriteAttribute(ahandle, placeholder)
         })
     }
 
@@ -55,12 +54,11 @@ NULL
         h5WriteAttribute(thandle, type.name)
     })
 
-    nms <- names(x)
-    if (!is.null(nms)) {
+    if (!is.null(names)) {
         local({
-            nhandle <- h5CreateDataSet(ghandle, "names", h5CreateStringTypeFromVector(nms), length(nms))
+            nhandle <- h5CreateDataSet(ghandle, "names", h5CreateStringTypeFromVector(names), length(names))
             on.exit(h5CloseDataSet(nhandle), add=TRUE, after=FALSE)
-            h5WriteDataSet(nhandle, nms)
+            h5WriteDataSet(nhandle, names)
         })
     }
 
@@ -71,42 +69,48 @@ NULL
 #' @export
 #' @rdname saveAtomicVector
 setMethod("saveObject", "integer", function(x, path, ...) {
+    transformed <- .prepare_vector_for_writing_integer(x)
     .save_numeric_vector(
-        x,
+        transformed$x,
         path,
         type.name = "integer", 
         dtype = h5CreateIntegerType(32, TRUE),
-        placeholder.transform = .prepare_vector_for_writing_integer
+        placeholder = transformed$placeholder,
+        names = names(x)
     )
 })
 
 #' @export
 #' @rdname saveAtomicVector
 setMethod("saveObject", "logical", function(x, path, ...) {
+    transformed <- .prepare_vector_for_writing_boolean(x)
     .save_numeric_vector(
-        x,
+        transformed$x,
         path,
         type.name = "boolean", 
         dtype = h5CreateIntegerType(8, TRUE),
-        placeholder.transform = .prepare_vector_for_writing_boolean
+        placeholder = transformed$placeholder,
+        names = names(x)
     )
 })
 
 #' @export
 #' @rdname saveAtomicVector
 setMethod("saveObject", "numeric", function(x, path, ...) {
+    transformed <- .prepare_vector_for_writing_number(x)
     .save_numeric_vector(
-        x,
+        transformed$x,
         path,
         type.name = "number", 
         dtype = h5CreateFloatType(64),
-        placeholder.transform = .prepare_vector_for_writing_number
+        placeholder = transformed$placeholder,
+        names = names(x)
     )
 })
 
 ########################################
 
-.save_string_vector <- function(x, path, format, placeholder, character.vls = FALSE) {
+.save_string_vector <- function(x, path, format, placeholder, names, character.vls = FALSE) {
     dir.create(path)
     ofile <- file.path(path, "contents.h5")
 
@@ -158,12 +162,11 @@ setMethod("saveObject", "numeric", function(x, path, ...) {
         })
     }
 
-    nms <- names(x)
-    if (!is.null(nms)) {
+    if (!is.null(names)) {
         local({
-            nhandle <- h5CreateDataSet(ghandle, "names", h5CreateStringTypeFromVector(nms), length(nms))
+            nhandle <- h5CreateDataSet(ghandle, "names", h5CreateStringTypeFromVector(names), length(names))
             on.exit(h5CloseDataSet(nhandle), add=TRUE, after=FALSE)
-            h5WriteDataSet(nhandle, nms)
+            h5WriteDataSet(nhandle, names)
         })
     }
 
@@ -180,6 +183,7 @@ setMethod("saveObject", "character", function(x, path, character.vls = FALSE, ..
         path,
         format = NULL,
         placeholder = transformed$placeholder,
+        names = names(x),
         character.vls = character.vls
     )
 })
@@ -197,8 +201,8 @@ setMethod("saveObject", "numeric_version", function(x, path, character.vls = FAL
         path,
         format = NULL,
         placeholder = transformed$placeholder,
-        character.vls = character.vls,
-        ...
+        names = names(x),
+        character.vls = character.vls
     )
 })
 
@@ -211,6 +215,7 @@ setMethod("saveObject", "Date", function(x, path, character.vls = FALSE, ...) {
         path,
         format = "date",
         placeholder = transformed$placeholder,
+        names = names(x),
         character.vls = character.vls
     )
 })
@@ -222,6 +227,7 @@ setMethod("saveObject", "Date", function(x, path, character.vls = FALSE, ...) {
         path,
         format = "date-time",
         placeholder = transformed$placeholder,
+        names = names(x),
         character.vls = character.vls
     )
 }

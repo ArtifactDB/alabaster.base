@@ -245,7 +245,7 @@ test_that("version vectors work correctly", {
     names(copy) <- paste0("v", sample(length(copy)))
     tmp <- tempfile()
     saveObject(copy, tmp)
-    expect_identical(readAtomicVector(tmp), as.character(copy))
+    expect_identical(readAtomicVector(tmp), setNames(as.character(copy), names(copy)))
 
     # Injecting NAs.
     copy <- input
