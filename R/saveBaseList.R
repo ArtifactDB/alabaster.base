@@ -217,7 +217,7 @@ saveBaseListFormat <- (function() {
     }
 }
 
-.h5_save_uzuki_stringlike_vector <- function(x, handle, scalarize, placeholder, format, list.character.vls = NULL) {
+.h5_save_uzuki_stringlike_vector <- function(x, handle, scalarize, placeholder, names, format = NULL, list.character.vls = NULL) {
     .h5_save_uzuki_object(handle, "vector")
 
     dhandle <- NULL
@@ -256,17 +256,16 @@ saveBaseListFormat <- (function() {
         })
     }
 
-    nn <- names(x)
-    if (!is.null(nn)) {
+    if (!is.null(names)) {
         local({
-            nhandle <- h5CreateDataSet(handle, "names", h5CreateStringTypeFromVector(nn), length(nn))
+            nhandle <- h5CreateDataSet(handle, "names", h5CreateStringTypeFromVector(names), length(names))
             on.exit(h5CloseDataSet(nhandle))
-            h5WriteDataSet(nhandle, nn)
+            h5WriteDataSet(nhandle, names)
         })
     }
 }
 
-.h5_save_uzuki_nonstring_vector <- function(x, handle, scalarize) {
+.h5_save_uzuki_nonstring_vector <- function(x, handle, scalarize, names) {
     .h5_save_uzuki_object(handle, "vector")
 
     if (is.integer(x)) {
@@ -309,12 +308,11 @@ saveBaseListFormat <- (function() {
         })
     }
 
-    nn <- names(x)
-    if (!is.null(nn)) {
+    if (!is.null(names)) {
         local({
-            nhandle <- h5CreateDataSet(handle, "names", h5CreateStringTypeFromVector(nn), length(nn))
+            nhandle <- h5CreateDataSet(handle, "names", h5CreateStringTypeFromVector(names), length(names))
             on.exit(h5CloseDataSet(nhandle))
-            h5WriteDataSet(nhandle, nn)
+            h5WriteDataSet(nhandle, names)
         })
     }
 }
@@ -355,36 +353,36 @@ saveBaseListFormat <- (function() {
         } else if (is(x, "Date")) {
             check <- .check_if_scalar(x)
             transformed <- .prepare_vector_for_writing_date(check$x)
-            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = "date")
+            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = "date", names = names(x))
             return(NULL)
 
         } else if (.is_datetime(x)) {
             check <- .check_if_scalar(x)
             transformed <- .prepare_vector_for_writing_datetime(check$x)
-            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = "date-time")
+            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = "date-time", names = names(x))
             return(NULL)
 
         } else if (is.Rfc3339(x)) {
             check <- .check_if_scalar(x)
             transformed <- .prepare_vector_for_writing_rfc3339(check$x)
-            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = "date-time")
+            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = "date-time", names = names(x))
             return(NULL)
 
         } else if (is.character(x)) {
             check <- .check_if_scalar(x)
             transformed <- .prepare_vector_for_writing_string(check$x)
-            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = NULL, list.character.vls = list.character.vls) 
+            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, list.character.vls = list.character.vls, names = names(x)) 
             return(NULL)
 
         } else if (is.numeric_version(x)) {
             check <- .check_if_scalar(x)
             transformed <- .prepare_vector_for_writing_version(check$x)
-            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, format = NULL, list.character.vls = list.character.vls) 
+            .h5_save_uzuki_stringlike_vector(transformed$x, handle, check$scalarize, transformed$placeholder, list.character.vls = list.character.vls, names = names(x)) 
             return(NULL)
 
         } else if (is.atomic(x)) {
             check <- .check_if_scalar(x)
-            .h5_save_uzuki_nonstring_vector(check$x, handle, check$scalarize)
+            .h5_save_uzuki_nonstring_vector(check$x, handle, check$scalarize, names = names(x))
             return(NULL)
         }
     }
@@ -422,7 +420,14 @@ saveBaseListFormat <- (function() {
 ######### JSON INTERNALS ##########
 ###################################
 
-.transform_stringlike_vector_json <- function(x, scalarize, format) {
+.add_json_names <- function(formatted, names) {
+    if (!is.null(names)) {
+        formatted$names <- I(names)
+    }
+    formatted
+}
+
+.transform_stringlike_vector_json <- function(x, scalarize, format = NULL, names = NULL) {
     formatted <- list(type="string", values = x)
     if (!scalarize) {
         formatted$values <- I(formatted$values)
@@ -430,7 +435,7 @@ saveBaseListFormat <- (function() {
     if (!is.null(format)) {
         formatted$format <- format
     }
-    .add_json_names(x, formatted)
+    .add_json_names(formatted, names)
 }
 
 .transform_list_json <- function(x, path, env, extra) {
@@ -471,28 +476,28 @@ saveBaseListFormat <- (function() {
             if (is.ordered(x)) {
                 formatted$ordered <- TRUE
             }
-            formatted <- .add_json_names(x, formatted)
+            formatted <- .add_json_names(formatted, names(x))
             return(formatted)
 
         } else if (is(x, "Date")) {
             check <- .check_if_scalar(x)
-            return(.transform_stringlike_vector_json(.sanitize_date(check$x), check$scalarize, format = "date"))
+            return(.transform_stringlike_vector_json(.sanitize_date(check$x), check$scalarize, format = "date", names = names(x)))
 
         } else if (.is_datetime(x)) {
             check <- .check_if_scalar(x)
-            return(.transform_stringlike_vector_json(.sanitize_datetime(check$x), check$scalarize, format = "date-time"))
+            return(.transform_stringlike_vector_json(.sanitize_datetime(check$x), check$scalarize, format = "date-time", names = names(x)))
 
         } else if (is.Rfc3339(x)) {
             check <- .check_if_scalar(x)
-            return(.transform_stringlike_vector_json(as.character(check$x), check$scalarize, format = "date-time"))
+            return(.transform_stringlike_vector_json(as.character(check$x), check$scalarize, format = "date-time", names = names(x)))
 
         } else if (is.numeric_version(x)) {
             check <- .check_if_scalar(x)
-            return(.transform_stringlike_vector_json(as.character(check$x), check$scalarize, format = NULL))
+            return(.transform_stringlike_vector_json(as.character(check$x), check$scalarize, names = names(x)))
 
         } else if (is.character(x)) {
             check <- .check_if_scalar(x)
-            return(.transform_stringlike_vector_json(as.character(check$x), check$scalarize, format = NULL)) 
+            return(.transform_stringlike_vector_json(check$x, check$scalarize, names = names(x)))
 
         } else if (is.double(x)) {
             # Any AsIs wrapper on x is automatically propagated, unless we have to inject special values.
@@ -515,17 +520,17 @@ saveBaseListFormat <- (function() {
                 }
                 formatted$values <- alt
             }
-            return(.add_json_names(x, formatted))
+            return(.add_json_names(formatted, names(x)))
 
        } else if (is.integer(x)) {
             # Any AsIs wrapper on x is automatically propagated.
             formatted <- list(type = "integer", values = x)
-            return(.add_json_names(x, formatted))
+            return(.add_json_names(formatted, names(x)))
 
        } else if (is.logical(x)) {
             # Any AsIs wrapper on x is automatically propagated.
             formatted <- list(type = "boolean", values = x)
-            return(.add_json_names(x, formatted))
+            return(.add_json_names(formatted, names(x)))
        }
     }
 
@@ -549,11 +554,4 @@ saveBaseListFormat <- (function() {
     }) 
 
     return(formatted)
-}
-
-.add_json_names <- function(x, formatted) {
-    if (!is.null(names(x))) {
-        formatted$names <- I(names(x))
-    }
-    formatted
 }
