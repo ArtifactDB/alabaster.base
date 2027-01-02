@@ -3,8 +3,8 @@
 #' Create a specification for a HDF5 data type,
 #' to be used in functions like \code{\link{h5CreateDataSet}} and \code{\link{h5CreateAttribute}}.
 #'
-#' @param length Positive integer specifying the maximum length of a fixed-length string.
-#' Alternatively zero or \code{NULL}, in which case a variable-length string type is created.
+#' @param length Non-negative integer specifying the maximum length of a fixed-length string.
+#' Alternatively \code{NULL}, in which case a variable-length string type is created.
 #' @param encoding String specifying the encoding of the string.
 #' @param bits Integer specifying the number of bits in the integer or floating-point number.
 #' For \code{h5CreateIntegerType}, this should be one of 8, 16, 32 or 64.

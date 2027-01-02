@@ -25,21 +25,21 @@ SEXP h5_write_attribute(Rcpp::RObject aptr, Rcpp::RObject vec) {
     if (vec.sexp_type() == INTSXP) {
         Rcpp::IntegerVector ivec(vec);
         if (!sanisizer::is_equal(len, ivec.size())) {
-            throw std::runtime_error("dataset and vector lengths are not consistent");
+            throw std::runtime_error("attribute and vector lengths are not consistent");
         }
         ahandle.write(H5::PredType::NATIVE_INT, static_cast<const int*>(ivec.begin()));
 
     } else if (vec.sexp_type() == LGLSXP) {
         Rcpp::LogicalVector lvec(vec);
         if (!sanisizer::is_equal(len, lvec.size())) {
-            throw std::runtime_error("dataset and vector lengths are not consistent");
+            throw std::runtime_error("attribute and vector lengths are not consistent");
         }
         ahandle.write(H5::PredType::NATIVE_INT, static_cast<const int*>(lvec.begin()));
 
     } else if (vec.sexp_type() == REALSXP) {
         Rcpp::NumericVector dvec(vec);
         if (!sanisizer::is_equal(len, dvec.size())) {
-            throw std::runtime_error("dataset and vector lengths are not consistent");
+            throw std::runtime_error("attribute and vector lengths are not consistent");
         }
         ahandle.write(H5::PredType::NATIVE_DOUBLE, static_cast<const double*>(dvec.begin()));
 
@@ -47,7 +47,7 @@ SEXP h5_write_attribute(Rcpp::RObject aptr, Rcpp::RObject vec) {
         auto stype = ahandle.getStrType();
         Rcpp::StringVector svec(vec);
         if (!sanisizer::is_equal(len, svec.size())) {
-            throw std::runtime_error("dataset and vector lengths are not consistent");
+            throw std::runtime_error("attribute and vector lengths are not consistent");
         }
         for (hsize_t s = 0; s < len; ++s) {
             if (svec[s] == NA_STRING) {
@@ -82,6 +82,29 @@ SEXP h5_write_attribute(Rcpp::RObject aptr, Rcpp::RObject vec) {
             }
             ahandle.write(stype, block_buffer.data());
         }
+
+    } else if (vec.sexp_type() == VECSXP) {
+        // A list of length 2 is interpreted as large integer data for values beyond the range of a double.
+        // This should only be used to generate large integer HDF5 datasets for testing h5_read_attribute().
+        Rcpp::List ll(vec);
+        if (ll.size() != 2) {
+            throw std::runtime_error("expected two integer vectors of the same length to test large integer writes");
+        }
+        Rcpp::IntegerVector first(ll[0]);
+        if (!sanisizer::is_equal(len, first.size())) {
+            throw std::runtime_error("attribute and vector lengths are not consistent");
+        }
+        Rcpp::IntegerVector second(ll[1]);
+        if (!sanisizer::is_equal(len, second.size())) {
+            throw std::runtime_error("attribute and vector lengths are not consistent");
+        }
+        auto res = sanisizer::create<std::vector<std::int64_t> >(len);
+        for (hsize_t s = 0; s < len; ++s) {
+            res[s] = first[s]; 
+            res[s] <<= 32;
+            res[s] += second[s];
+        }
+        ahandle.write(H5::PredType::NATIVE_INT64, res.data());
 
     } else {
         throw std::runtime_error("unsupported vector type");

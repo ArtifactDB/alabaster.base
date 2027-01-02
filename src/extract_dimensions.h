@@ -76,9 +76,7 @@ inline std::vector<hsize_t> extract_chunk_dimensions(const H5::DSetCreatPropList
 inline Rcpp::RObject report_dimensions(const std::vector<hsize_t>& dim) {
     bool is_okay = true;
     for (const auto dd : dim) {
-        try {
-            sanisizer::can_cast<int>(dd);
-        } catch (std::overflow_error&) {
+        if (!sanisizer::can_cast<int>(dd)) {
             is_okay = false;
             break;
         }

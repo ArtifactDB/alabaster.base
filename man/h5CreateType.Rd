@@ -17,8 +17,8 @@ h5CreateFloatType(bits = 64L)
 h5CreateStringTypeFromVector(x, variable = FALSE)
 }
 \arguments{
-\item{length}{Positive integer specifying the maximum length of a fixed-length string.
-Alternatively zero or \code{NULL}, in which case a variable-length string type is created.}
+\item{length}{Non-negative integer specifying the maximum length of a fixed-length string.
+Alternatively \code{NULL}, in which case a variable-length string type is created.}
 
 \item{encoding}{String specifying the encoding of the string.}
 
