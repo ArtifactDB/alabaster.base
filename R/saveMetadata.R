@@ -41,7 +41,7 @@ saveMetadata <- function(x, metadata.path, mcols.path, ...) {
     if (!is.null(mcols.path)) {
         mc <- mcols(x, use.names=FALSE)
         if (!is.null(mc) && ncol(mc)) {
-            rownames(mc) <- NULL # stripping out unnecessary row names.
+            rownames(mc) <- NULL # stripping out unnecessary row names, just in case (though S4Vectors::mcols<- already strips them).
             output <- tryCatch({
                 altSaveObject(mc, mcols.path, ...)
             }, error=function(e) stop("failed to save 'mcols(<", class(x)[1], ">)'\n  - ", e$message))

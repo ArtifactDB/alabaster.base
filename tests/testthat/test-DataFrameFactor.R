@@ -3,27 +3,43 @@
 library(S4Vectors)
 
 test_that("saving and reading of data frame factors work correctly", {
-    tmp <- tempfile()
-    dir.create(tmp)
-
     df <- DataFrame(A=sample(3, 100, replace=TRUE), B=sample(letters[1:3], 100, replace=TRUE))
     X <- DataFrameFactor(x=df)
-    saveObject(X, file.path(tmp, "test1"))
-    Y <- readObject(file.path(tmp, "test1"))
+
+    tmp <- tempfile()
+    saveObject(X, tmp)
+    Y <- readObject(tmp)
     expect_identical(X, Y)
 
     # Works with factor names.
-    rownames(df) <- 1:100
-    X <- DataFrameFactor(x=df)
-    saveObject(X, file.path(tmp, "test2"))
-    Y <- readDataFrameFactor(file.path(tmp, "test2"))
-    expect_identical(X, Y)
+    {
+        copy.df <- df
+        rownames(copy.df) <- 1:100
+        copy.X <- DataFrameFactor(x=copy.df)
+        tmp <- tempfile()
+        saveObject(copy.X, tmp)
+        Y <- readObject(tmp)
+        expect_identical(copy.X, Y)
+    }
 
     # Works with internal rownames.
-    rownames(X@levels) <- paste0("INTERNAL_", seq_len(nrow(X@levels)))
-    saveObject(X, file.path(tmp, "test3"))
-    Y <- readDataFrameFactor(file.path(tmp, "test3"))
-    expect_identical(X, Y)
+    {
+        copy.X <- X
+        rownames(copy.X@levels) <- paste0("INTERNAL_", seq_len(nrow(copy.X@levels)))
+        tmp <- tempfile()
+        saveObject(copy.X, tmp)
+        Y <- readObject(tmp)
+        expect_identical(copy.X, Y)
+    }
+
+    # Empty object.
+    {
+        copy.X <- X[0]
+        tmp <- tempfile()
+        saveObject(copy.X, tmp)
+        Y <- readObject(tmp)
+        expect_identical(copy.X, Y)
+    }
 })
 
 test_that("validation of data frame factors catches non-unique levels", {

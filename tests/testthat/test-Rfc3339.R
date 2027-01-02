@@ -1,4 +1,3 @@
-# This tests the functions around the Rfc3339 class.
 # library(testthat); library(alabaster.base); source("test-Rfc3339.R")
 
 test_that("casting of datetimes works as expected", {
@@ -125,4 +124,31 @@ test_that("Rfc3339 behaves nicely with AsIs", {
 
     z <- as.POSIXct(rfc)
     expect_true(is(z, "POSIXct"))
+})
+
+test_that("Saving Rfc3339 vectors work correctly", {
+    input <- as.Rfc3339(Sys.time() + runif(1000, -100000, 1000000))
+    tmp <- tempfile()
+    saveObject(input, tmp)
+    expect_identical(readObject(tmp), input)
+
+    # Now with some names.  
+    copy <- input
+    names(copy) <- paste0("time_", sample(length(copy)))
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
+
+    # Injecting NAs.
+    copy <- input
+    copy[999] <- NA
+    tmp <- tempfile()
+    saveObject(copy, tmp)
+    expect_identical(readAtomicVector(tmp), copy)
+
+    # Empty vector.
+    tmp <- tempfile()
+    empty <- input[0]
+    saveObject(empty, tmp)
+    expect_identical(readAtomicVector(tmp), empty)
 })

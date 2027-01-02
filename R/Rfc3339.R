@@ -177,5 +177,5 @@ setOldClass("Rfc3339")
 #' @rdname Rfc3339
 setMethod("saveObject", "Rfc3339", function(x, path, ...) {
     transformed <- .prepare_vector_for_writing_rfc3339(x)
-    .save_string_vector(transformed$x, path, format = "date-time", placeholder = transformed$placeholder, ...)
+    .save_string_vector(transformed$x, path, format = "date-time", placeholder = transformed$placeholder, names = names(x)) 
 })
